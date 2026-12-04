@@ -31,7 +31,14 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory tests/fixtures
 3. Open the [board fixture](http://127.0.0.1:8765/board.html). Click the button. Enlarge the cracker image, close it, and select **Open pin**. Click the toolbar button on the pin to see its caption and image. The example publisher link does not lead to a real recipe.
 4. To show the prompt check, open the [newsletter fixture](http://127.0.0.1:8765/article.html?newsletter). The add-on does not copy the article while the prompt is open. Select **Not now** on the source page and try again.
 
-Guest View uses the active tab. It does not fetch hidden article text, dismiss prompts, or request access to all websites. It supports explicit article previews, not all subscription layouts. The board and pin views use the included fixtures. Live Pinterest and video are not supported. If Firefox cannot copy an image without a new network request, Guest View omits it.
+## Site coverage
+
+- **TikTok:** A public profile can show its name, handle, and bio. A video page can show its caption if the visitor can already see it. Guest View does not play video or get past age and sign-in prompts.
+- **Reddit:** An individual text post can show its title, author, and readable paragraphs. Guest View labels collapsed posts **Preview**. Use **Read more** on Reddit to expand the post, then open a new view. Comments are not included.
+- **Quora:** A question can show the readable text of its first answer. Guest View labels a collapsed answer **Preview**. It does not open other answers or expand the answer for you.
+- **News:** The reading view works with article layouts such as those on NASA Science, AP News, and ProPublica. A recognized sign-in prompt blocks the view. If a site shows a partial article with a clear preview label, the view can show that excerpt. Not all publishers use these layouts.
+
+Guest View uses the active tab. It does not fetch hidden text, dismiss prompts, or request access to all websites. The board and pin views use the included fixtures. Live Pinterest is not supported. If Firefox cannot copy an image without a new network request, Guest View omits it.
 
 ## Run the checks
 

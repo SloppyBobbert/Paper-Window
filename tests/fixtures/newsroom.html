@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Newsroom layout fixture</title>
+<header>
+  <h1>Library adds a reading room</h1>
+  <div class="Page-authors">By Morgan Wu</div>
+</header>
+<main>
+  <p>Introduction to the comments.</p>
+  <article><p>Unrelated comment.</p></article>
+  <section class="RichTextStoryBody"><p>The room opens next week.</p></section>
+  <section class="RichTextStoryBody"><p>It has eight reading desks.</p></section>
+</main>
+<aside id="gateway-content" hidden>
+  <h2>Sign in to read the full article</h2>
+</aside>
+<script>
+  if (location.search === '?gateway') document.querySelector('#gateway-content').hidden = false;
+</script>
+</html>

@@ -146,6 +146,61 @@ def check_board(driver, base):
     print("PASS: board image enlargement, missing link, direct pin, caption and publisher link", flush=True)
 
 
+def check_public_layouts(driver, base):
+    def open_view(path):
+        driver.request("/url", {"url": base + path})
+        return driver.view()
+
+    def paragraphs():
+        return driver.run("return [...document.querySelectorAll('main article p')].map(p => p.textContent)")
+
+    def title():
+        return driver.run("return document.querySelector('main h1').textContent")
+
+    path = "/r/demo/comments/window/"
+    source = open_view(path)
+    assert title() == "A window restoration"
+    assert paragraphs() == ["We took out the old glass.", "The new seal is ready."]
+    assert driver.run("return document.querySelector('.label').textContent") == "Preview"
+    driver.back_to_source(source)
+    driver.click("shreddit-post button")
+    source = driver.view()
+    assert paragraphs()[-1] == "The work ends on Friday."
+    assert not driver.run("return !!document.querySelector('.label')")
+    driver.back_to_source(source)
+
+    source = open_view("/questions.html")
+    assert title() == "How do you make a paper lantern?"
+    assert paragraphs() == ["Start with a sheet of paper."]
+    assert driver.run("return document.querySelector('.label').textContent") == "Preview"
+    driver.back_to_source(source)
+
+    source = open_view("/@paper-window/")
+    assert title() == "Paper Window Studio"
+    assert paragraphs() == ["We make things from paper."]
+    assert driver.run("return document.querySelector('.byline').textContent") == "paper-window"
+    driver.back_to_source(source)
+
+    source = open_view("/@paper-window/video/1234/")
+    assert title() == "Paper Window Studio"
+    assert paragraphs() == ["Here is a paper lantern."]
+    driver.back_to_source(source)
+
+    source = open_view("/newsroom.html")
+    assert title() == "Library adds a reading room"
+    assert paragraphs() == ["The room opens next week.", "It has eight reading desks."]
+    assert driver.run("return document.querySelector('.byline').textContent") == "By Morgan Wu"
+    driver.back_to_source(source)
+
+    for path in ["/@paper-window/video/1234/?gate", "/newsroom.html?gateway"]:
+        source = open_view(path)
+        assert title() == "Guest View unavailable"
+        assert not paragraphs()
+        driver.back_to_source(source)
+
+    print("PASS: Reddit expansion, Quora first answer, TikTok caption, news body and gates", flush=True)
+
+
 def main():
     executable = os.environ.get("GECKODRIVER") or shutil.which("geckodriver")
     if not executable:
@@ -184,6 +239,7 @@ def main():
             check_article(driver, base)
             check_restricted_pages(driver, base)
             check_board(driver, base)
+            check_public_layouts(driver, base)
         finally:
             if driver.session:
                 driver.request("", method="DELETE")

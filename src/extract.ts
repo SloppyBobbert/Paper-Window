@@ -3,6 +3,7 @@ import type { GuestView, ViewImage } from "./view";
 // Firefox copies this function into the active tab, without its enclosing scope.
 export function extract(): GuestView {
   const source = location.href;
+  const notice = '[data-paywall], [id*="paywall" i], [class*="paywall" i], [data-subscription-gate]';
   const scrollLocked = [document.documentElement, document.body].some((node) => /hidden|clip/.test(getComputedStyle(node).overflowY));
   const blocked = () => ({
     kind: "unavailable" as const,
@@ -51,6 +52,23 @@ export function extract(): GuestView {
     return result.replace(/\s+/g, " ").trim();
   }
 
+  function paragraphs(root: Element | null, byline: Element | null = null, selector = "p"): string[] {
+    return Array.from(root?.querySelectorAll(selector) ?? [])
+      .filter((p) => !p.closest(`aside, nav, footer, form, figure, header, ${notice}`) &&
+        !p.contains(byline) && !byline?.contains(p))
+      .map(text)
+      .filter(Boolean);
+  }
+
+  function hasReadMore(root: Element): boolean {
+    return Array.from(root.querySelectorAll('button, [role="button"]'))
+      .some((node) => /^(more|read more|continue reading)$/i.test(text(node)));
+  }
+
+  function unavailable(): GuestView {
+    return { kind: "unavailable", source, message: "No supported, readable article or post was found on this page." };
+  }
+
   function link(anchor: Element | null): URL | undefined {
     if (!(anchor instanceof HTMLAnchorElement) || !anchor.hasAttribute("href") || !visible(anchor)) return;
     const url = URL.parse(anchor.href);
@@ -77,7 +95,8 @@ export function extract(): GuestView {
 
   // A visible modal is a stop signal, not a reason to read the DOM behind it.
   if (document.querySelector("dialog:modal") ||
-      Array.from(document.querySelectorAll('dialog[open], [aria-modal="true"]')).some((node) => visible(node))) return blocked();
+      Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], #gateway-content'))
+        .some((node) => visible(node))) return blocked();
   for (const fraction of [0.25, 0.5, 0.75]) {
     for (let node = document.elementFromPoint(innerWidth * fraction, innerHeight * 0.5); node; node = node.parentElement) {
       const bounds = node.getBoundingClientRect();
@@ -114,24 +133,66 @@ export function extract(): GuestView {
   }
 
   const main = document.querySelector('main, [role="main"]');
-  const article = main?.querySelector("article") ?? document.querySelector("article") ?? main;
-  const title = text(article?.querySelector("h1") ?? main?.querySelector("h1") ?? null);
+  const article = Array.from((main ?? document).querySelectorAll("article"))
+    .find((node) => node.querySelector("h1") && node.querySelector("p")) ?? main;
   const preview = article?.querySelector('[aria-label="Article preview" i]');
-  const notice = '[data-paywall], [id*="paywall" i], [class*="paywall" i], [data-subscription-gate]';
   const restriction = /^(subscribe|sign in|log in|register) to (continue reading|read (the|this) (full )?(article|story))/i;
-  if (!preview && (scrollLocked || Array.from(document.querySelectorAll(notice)).some((node) => visible(node)) ||
-    Array.from(article?.querySelectorAll('aside, [role="alert"], h2, h3, button') ?? [])
+  if (!preview && (Array.from(document.querySelectorAll(notice)).some((node) => visible(node)) ||
+    Array.from((article ?? main ?? document).querySelectorAll('aside, [role="alert"], h2, h3, button'))
       .some((node) => restriction.test(text(node))))) return blocked();
 
-  const root = preview ?? article;
-  const bylineElement = article?.querySelector('[rel~="author"], .byline, [itemprop="author"]') ?? null;
-  const paragraphs = Array.from(root?.querySelectorAll("p") ?? [])
-    .filter((p) => !p.closest(`aside, nav, footer, form, figure, header, ${notice}`) &&
-      !p.contains(bylineElement) && !bylineElement?.contains(p))
-    .map(text)
-    .filter(Boolean);
-  if (!title || !paragraphs.length) {
-    return { kind: "unavailable", source, message: "No supported, readable article or preview was found on this page." };
+  // Use a page's existing post or answer elements, never feed data or hidden state.
+  const cleanSource = location.origin + location.pathname;
+  const video = /^\/(@[a-z0-9._-]+)\/video\/\d+\/?$/i.exec(location.pathname);
+  if (video) {
+    const caption = Array.from(document.querySelectorAll('[data-e2e="video-desc"], [data-e2e="browse-video-desc"]'))
+      .find((node) => {
+        if (!visible(node)) return false;
+        const rect = node.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        return !!hit && node.contains(hit);
+      });
+    const captionText = text(caption ?? null);
+    if (!captionText) return unavailable();
+    const creator = Array.from(document.querySelectorAll(`a[href="/${video[1]}"]`)).map(text).find(Boolean);
+    return { kind: "article", source: cleanSource, title: creator || "Video post", paragraphs: [captionText] };
   }
-  return { kind: preview ? "preview" : "article", source, title, byline: text(bylineElement) || undefined, paragraphs };
+  if (/^\/@[a-z0-9._-]+\/?$/i.test(location.pathname)) {
+    const title = text(document.querySelector('[data-e2e="user-title"]'));
+    if (title) {
+      const byline = text(document.querySelector('[data-e2e="user-subtitle"]')) || undefined;
+      const bio = text(document.querySelector('[data-e2e="user-bio"]'));
+      return { kind: "article", source: cleanSource, title, byline, paragraphs: bio ? [bio] : [] };
+    }
+  }
+
+  const post = document.querySelector("shreddit-post");
+  if (post && /\/comments\/[a-z0-9]+(?:\/|$)/i.test(location.pathname)) {
+    const title = text(post.querySelector("h1"));
+    if (!title || scrollLocked) return unavailable();
+    const body = post.querySelector('[id$="-post-rtjson-content"]') ?? post.querySelector('div[slot="text-body"]');
+    const clipped = body && body.scrollHeight > body.clientHeight + 1 && /hidden|clip/.test(getComputedStyle(body).overflowY);
+    const kind = clipped || hasReadMore(post) ? "preview" : "article";
+    const byline = text(post.querySelector('[slot="authorName"]')) || undefined;
+    return { kind, source: cleanSource, title, byline, paragraphs: paragraphs(body) };
+  }
+
+  const answer = Array.from(document.querySelectorAll(".spacing_log_answer_content")).find((node) => visible(node));
+  if (answer) {
+    const title = text(document.querySelector("h1"));
+    const body = paragraphs(answer);
+    if (!title || !body.length || scrollLocked) return unavailable();
+    return { kind: hasReadMore(answer) ? "preview" : "article", source: cleanSource, title, paragraphs: body };
+  }
+
+  if (!preview && scrollLocked) return blocked();
+  const ownTitle = text(article?.querySelector("h1") ?? null);
+  const headings = ownTitle ? [ownTitle] : Array.from(document.querySelectorAll("h1")).map(text).filter(Boolean);
+  const title = headings.length === 1 ? headings[0] : "";
+  const root = preview ?? article?.querySelector('[itemprop="articleBody"]') ?? article;
+  const byline = article?.querySelector('[rel~="author"], .byline, [itemprop="author"]') ?? document.querySelector(".Page-authors");
+  const selector = !preview && root?.querySelector(".RichTextStoryBody") ? ".RichTextStoryBody p" : "p";
+  const body = paragraphs(root, byline, selector);
+  if (!title || !body.length) return unavailable();
+  return { kind: preview ? "preview" : "article", source, title, byline: text(byline) || undefined, paragraphs: body };
 }
