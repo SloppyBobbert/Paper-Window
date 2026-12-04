@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Harbor ferry service</title>
+<main>
+  <article>
+    <h1>Harbor ferry service</h1>
+    <p class="byline">By Sam Lee</p>
+    <p>The harbor ferry will start on Friday.</p>
+    <p style="height: 120vh">Ferries will run every hour.<span hidden>Hidden note.</span></p>
+    <p>Buy tickets at the dock.</p>
+    <aside><p>Advertisement.</p></aside>
+  </article>
+</main>
+<dialog aria-labelledby="newsletter">
+  <h2 id="newsletter">Newsletter signup</h2>
+  <form method="dialog"><button>Not now</button></form>
+</dialog>
+<script>
+  if (location.search === '?newsletter') document.querySelector('dialog').showModal();
+</script>
+</html>

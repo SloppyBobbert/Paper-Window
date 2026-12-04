@@ -1,0 +1,21 @@
+{
+  "name": "paper-window",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "lint": "web-ext lint --source-dir dist",
+    "test": "python3 tests/firefox_test.py"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "devDependencies": {
+    "@types/firefox-webext-browser": "^143.0.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.0.10",
+    "web-ext": "^10.8.0"
+  }
+}

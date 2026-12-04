@@ -1,0 +1,195 @@
+"""Check the built add-on through the Firefox toolbar in a fresh profile."""
+
+import functools
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import threading
+import time
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from tempfile import gettempdir
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+
+ROOT = Path(__file__).resolve().parents[1]
+ACTION = ("#paper-window_local-browser-action .webextension-browser-action, "
+          "#paper-window_local-browser-action.webextension-browser-action")
+
+
+def until(check):
+    for _ in range(80):
+        result = check()
+        if result:
+            return result
+        time.sleep(0.125)
+    raise AssertionError("Timed out waiting for Firefox")
+
+
+class Driver:
+    def __init__(self, port):
+        self.url = f"http://127.0.0.1:{port}"
+        self.session = ""
+
+    def request(self, path, data=None, *, method=None):
+        payload = None if data is None else json.dumps(data).encode()
+        request = Request(self.url + self.session + path, payload,
+                          {"Content-Type": "application/json"}, method=method)
+        try:
+            with urlopen(request, timeout=30) as response:
+                return json.load(response)["value"]
+        except HTTPError as error:
+            raise AssertionError(error.read().decode()) from error
+
+    def run(self, script):
+        return self.request("/execute/sync", {"script": script, "args": []})
+
+    def switch(self, handle):
+        self.request("/window", {"handle": handle})
+
+    def click(self, selector):
+        element = next(iter(self.request("/element", {"using": "css selector", "value": selector}).values()))
+        self.request(f"/element/{element}/click", {})
+
+    def new_window(self, previous):
+        handle = until(lambda: next((h for h in self.request("/window/handles") if h not in previous), None))
+        self.switch(handle)
+
+    def view(self):
+        source = self.request("/window")
+        previous = self.request("/window/handles")
+        self.request("/moz/context", {"context": "chrome"})
+        until(lambda: self.run(f"return !!document.querySelector('{ACTION}')?.getBoundingClientRect().width"))
+        self.click(ACTION)
+        self.request("/moz/context", {"context": "content"})
+        self.new_window(previous)
+        until(lambda: self.run("return location.protocol === 'moz-extension:' && !!document.querySelector('main h1')?.textContent"))
+        return source
+
+    def back_to_source(self, handle):
+        self.request("/window", method="DELETE")
+        self.switch(handle)
+
+
+def check_article(driver, base):
+    driver.request("/url", {"url": base + "/article.html"})
+    source_html = driver.run("return document.body.innerHTML")
+    scroll = driver.run("window.scrollTo(0, document.body.scrollHeight); return scrollY")
+    assert scroll > 0
+    source = driver.view()
+    assert driver.run("return document.querySelector('h1').textContent") == "Harbor ferry service"
+    assert driver.run("return [...document.querySelectorAll('main article p')].map(p => p.textContent)") == [
+        "The harbor ferry will start on Friday.", "Ferries will run every hour.", "Buy tickets at the dock."]
+    assert driver.run("return document.querySelector('main a').href") == base + "/article.html"
+    assert "By Sam Lee" in driver.run("return document.body.innerText")
+    driver.request("/refresh", {})
+    until(lambda: driver.run("return document.querySelector('h1')?.textContent === 'Guest View unavailable'"))
+    assert "harbor ferry" not in driver.run("return document.body.innerText")
+    driver.back_to_source(source)
+    assert driver.run("return document.body.innerHTML") == source_html
+    assert driver.run("return scrollY") == scroll
+    print("PASS: toolbar permission, ordered article, source link, temporary viewer, unchanged source page", flush=True)
+
+
+def check_restricted_pages(driver, base):
+    driver.request("/url", {"url": base + "/article.html?newsletter"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('h1').textContent") == "Guest View unavailable"
+    assert "harbor ferry" not in driver.run("return document.body.innerText")
+    driver.back_to_source(source)
+    assert driver.run("return document.querySelector('dialog').matches(':modal')")
+    driver.click("dialog button")
+    source = driver.view()
+    assert driver.run("return document.querySelector('h1').textContent") == "Harbor ferry service"
+    driver.back_to_source(source)
+
+    driver.request("/url", {"url": base + "/preview.html"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('main > p').textContent") == "Preview"
+    assert driver.run("return [...document.querySelectorAll('article p')].map(p => p.textContent)") == [
+        "Work on the east pier starts Friday."]
+    assert driver.run("return document.querySelector('main a').href") == base + "/preview.html"
+    driver.back_to_source(source)
+    print("PASS: normal modal dismissal, excerpt label, hidden and clipped text excluded", flush=True)
+
+
+def check_board(driver, base):
+    driver.request("/url", {"url": base + "/board.html"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('h1').textContent") == "Holiday appetizers"
+    assert driver.run("return [...document.querySelectorAll('.cards img')].map(i => i.alt)") == [
+        "Rosemary crackers", "Unlinked appetizer"]
+    assert driver.run("return [...document.querySelectorAll('.cards a')].map(a => [a.textContent, a.href])") == [
+        ["Open pin", base + "/pin/rosemary/"]]
+    driver.click(".cards button")
+    assert driver.run("return document.querySelector('dialog').matches(':modal')")
+    assert until(lambda: driver.run("return document.querySelector('dialog img').naturalWidth")) == 480
+    driver.click("dialog button")
+    assert not driver.run("return document.querySelector('dialog').open")
+
+    previous = driver.request("/window/handles")
+    driver.click(".cards a")
+    driver.new_window(previous)
+    until(lambda: driver.run("return document.readyState === 'complete' && location.pathname === '/pin/rosemary/'"))
+    pin = driver.view()
+    assert driver.run("return document.querySelector('h1').textContent") == "Rosemary crackers"
+    assert "Serve these rosemary crackers" in driver.run("return document.body.innerText")
+    assert until(lambda: driver.run("return document.querySelector('main img').naturalWidth")) == 480
+    assert driver.run("return document.querySelector('main > a').href") == "https://example.org/recipes/rosemary-crackers"
+    assert driver.run("return document.querySelector('footer a').href") == base + "/pin/rosemary/"
+    driver.back_to_source(pin)
+    driver.request("/window", method="DELETE")
+    driver.switch(source)
+    print("PASS: board image enlargement, missing link, direct pin, caption and publisher link", flush=True)
+
+
+def main():
+    executable = os.environ.get("GECKODRIVER") or shutil.which("geckodriver")
+    if not executable:
+        raise SystemExit("Set GECKODRIVER or put geckodriver on PATH.")
+    if not (ROOT / "dist/manifest.json").exists():
+        raise SystemExit("Build the extension first with npm run build.")
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    fixture_handler = functools.partial(SimpleHTTPRequestHandler, directory=ROOT / "tests/fixtures")
+    with ThreadingHTTPServer(("127.0.0.1", 0), fixture_handler) as server, subprocess.Popen(
+        [executable, "--host", "127.0.0.1", "--port", str(port), "--allow-system-access",
+         "--profile-root", gettempdir()], stdout=subprocess.DEVNULL
+    ) as process:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        driver = Driver(port)
+
+        def ready():
+            try:
+                return driver.request("/status")["ready"]
+            except OSError:
+                return False
+
+        try:
+            until(ready)
+            options: dict[str, str | list[str]] = {"args": ["-headless"]}
+            if binary := os.environ.get("FIREFOX_BINARY"):
+                options["binary"] = binary
+            session = driver.request("/session", {"capabilities": {"alwaysMatch": {
+                "browserName": "firefox", "moz:firefoxOptions": options,
+            }}})
+            driver.session = "/session/" + session["sessionId"]
+            print("Firefox", session["capabilities"]["browserVersion"], flush=True)
+            driver.request("/moz/addon/install", {"path": str(ROOT / "dist"), "temporary": True})
+            base = f"http://127.0.0.1:{server.server_port}"
+            check_article(driver, base)
+            check_restricted_pages(driver, base)
+            check_board(driver, base)
+        finally:
+            if driver.session:
+                driver.request("", method="DELETE")
+            process.terminate()
+            server.shutdown()
+
+
+if __name__ == "__main__":
+    main()

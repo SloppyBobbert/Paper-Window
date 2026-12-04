@@ -1,7 +1,45 @@
 # Paper Window
 
-Paper Window is a desktop Firefox extension project for the **Artificial** hackathon. The idea is to build a temporary, read-only view of information a visitor can already see on a web page.
+Paper Window is a desktop Firefox add-on for the **Artificial** hackathon. Its toolbar button makes a temporary, read-only copy of information you can already see. **Guest View** opens in a new tab. It does not change the source page or sign you in.
 
-The first goal is a toolbar button that opens a clean view of an article or its available preview. A visual board and individual posts are a second use case. The extension will not bypass sign-in requirements or paywalls.
+## Load the add-on
 
-The project is in the feasibility stage. There is no extension build yet.
+Use Node.js 22.12 or later and desktop Firefox 142 or later.
+
+```sh
+npm ci
+npm run build
+```
+
+1. Open `about:debugging#/runtime/this-firefox` in Firefox.
+2. Select **Load Temporary Add-on**.
+3. Select `dist/manifest.json`.
+4. Open a web page and click **Open Guest View** in the toolbar. If the button is not in the toolbar, find it in the Extensions menu.
+
+The view does not keep a saved copy. To open it again after a reload, click the button on the source page.
+
+## Run the demo
+
+From the project directory, start the fixture server:
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory tests/fixtures
+```
+
+1. Open the [NASA Science article](https://science.nasa.gov/blogs/webb/2024/05/30/nasas-james-webb-space-telescope-finds-most-distant-known-galaxy/) and click the toolbar button. If the live page changes or is not available, use the [article fixture](http://127.0.0.1:8765/article.html).
+2. Open the [excerpt fixture](http://127.0.0.1:8765/preview.html). Click the button. The view shows one paragraph and the **Preview** label.
+3. Open the [board fixture](http://127.0.0.1:8765/board.html). Click the button. Enlarge the cracker image, close it, and select **Open pin**. Click the toolbar button on the pin to see its caption and image. The example publisher link does not lead to a real recipe.
+4. To show the prompt check, open the [newsletter fixture](http://127.0.0.1:8765/article.html?newsletter). The add-on does not copy the article while the prompt is open. Select **Not now** on the source page and try again.
+
+Guest View uses the active tab. It does not fetch hidden article text, dismiss prompts, or request access to all websites. It supports explicit article previews, not all subscription layouts. The board and pin views use the included fixtures. Live Pinterest and video are not supported. If Firefox cannot copy an image without a new network request, Guest View omits it.
+
+## Run the checks
+
+```sh
+npm run typecheck
+npm run build
+npm run lint
+npm test
+```
+
+The last command needs Python 3, Firefox, and [geckodriver](https://github.com/mozilla/geckodriver/releases) 0.36 or later. Put `geckodriver` on `PATH` or set `GECKODRIVER` to its path. Set `FIREFOX_BINARY` if geckodriver cannot find Firefox. The test creates a fresh Firefox profile and uses the real toolbar button against local fixtures.
