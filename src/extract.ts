@@ -1,7 +1,7 @@
 import type { GuestView, ViewBlock, ViewImage } from "./view";
 
 // Firefox copies this function into the active tab, without its enclosing scope.
-export function extract(): GuestView {
+export function extract(): GuestView | { kind: "continued" } {
   const cleanSource = location.origin + location.pathname;
   const product = /(?:^|\/)dp\/([a-z0-9]{10})(?:\/|$)/i.exec(location.pathname);
   const productTitle = product ? document.querySelector("#productTitle") : null;
@@ -36,6 +36,19 @@ export function extract(): GuestView {
     message: "A prompt blocks this page. Use the site's own controls, then try again.",
   });
 
+  let previewOnly = false;
+  let promptRegions: Element[] = [];
+
+  function exposed(element: Element, rect: DOMRect): boolean {
+    if (rect.left < 0 || rect.top < 0 || rect.right > innerWidth || rect.bottom > innerHeight) return false;
+    if (promptRegions.some((prompt) => {
+      const bounds = prompt.getBoundingClientRect();
+      return prompt.contains(element) || (rect.left < bounds.right && rect.right > bounds.left && rect.top < bounds.bottom && rect.bottom > bounds.top);
+    })) return false;
+    return [[0.15, 0.15], [0.85, 0.15], [0.5, 0.5], [0.15, 0.85], [0.85, 0.85]].every(([x, y]) =>
+      element.contains(document.elementFromPoint(rect.left + rect.width * x, rect.top + rect.height * y)));
+  }
+
   function visible(element: Element, rect = element.getBoundingClientRect()): boolean {
     if (rect.width <= 1 || rect.height <= 1 || rect.bottom + scrollY <= 0 || rect.right + scrollX <= 0 ||
         rect.left + scrollX >= document.documentElement.clientWidth ||
@@ -58,7 +71,7 @@ export function extract(): GuestView {
         if (/(auto|scroll)/.test(style.overflowX) && (rect.right <= bounds.left || rect.left >= bounds.right)) return false;
       }
     }
-    return true;
+    return !previewOnly || exposed(element, rect);
   }
 
   function onScreen(node: Element | null): boolean {
@@ -187,17 +200,33 @@ export function extract(): GuestView {
     }
   }
 
-  const restriction = /^(subscribe|sign in|log in|register) to (continue(?: reading)?|read (the|this) (full )?(article|story))/i;
+  const restriction = /^(subscribe|sign in|log in|register|sign up) to (continue(?: reading)?|read (the|this) (full )?(article|story))/i;
   // Known access prompts can cover text at an edge without modal semantics.
   if (Array.from(document.querySelectorAll("body *")).some((node) =>
     getComputedStyle(node).position === "fixed" && visible(node) &&
     (restriction.test(text(node)) || Array.from(node.querySelectorAll("h2, h3, p, button"))
       .some((child) => restriction.test(text(child)))))) return blocked();
 
-  // A visible modal is a stop signal, not a reason to read the DOM behind it.
-  if (document.querySelector("dialog:modal") ||
-      Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], #gateway-content'))
-        .some((node) => visible(node))) return blocked();
+  const prompts = Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], #gateway-content'))
+    .filter((node) => visible(node));
+  const promotional = (node: Element) => /\b(newsletter|sign up|signup|create (?:an? )?account|join for free)\b/i.test(text(node)) &&
+    !restriction.test(text(node)) && !/\b(?:paywall|subscription required|sign in to continue|log in to continue|sign up to continue|subscribe to read|members only)\b/i.test(text(node));
+  if (prompts.length) {
+    if (!prompts.every(promotional)) return blocked();
+    // Use only the public control supplied by a promotional prompt. Never hide or remove it.
+    const guestControl = prompts.flatMap((prompt) => Array.from(prompt.querySelectorAll('button, [role="button"]')))
+      .find((button) => onScreen(button) && exposed(button, button.getBoundingClientRect()) &&
+        !(button instanceof HTMLButtonElement && button.form && button.type === 'submit' && button.form.method !== 'dialog') &&
+        /^(not now|skip|continue as (?:a )?guest|no thanks|close|dismiss)$/i.test(button.getAttribute('aria-label') || text(button)));
+    if (guestControl instanceof HTMLElement) {
+      guestControl.click();
+      return { kind: "continued" };
+    }
+    // A modal or full-page obstruction has no independently accessible guest region.
+    if (document.querySelector('dialog:modal') || prompts.some((node) => node.getAttribute('aria-modal') === 'true')) return blocked();
+    previewOnly = true;
+    promptRegions = prompts;
+  }
   for (const fraction of [0.25, 0.5, 0.75]) {
     for (let node = document.elementFromPoint(innerWidth * fraction, innerHeight * 0.5); node; node = node.parentElement) {
       const bounds = node.getBoundingClientRect();
@@ -223,9 +252,11 @@ export function extract(): GuestView {
           /^[a-z0-9-]+\/$/.test(slug) && !href.search && !href.hash ? href.href : undefined;
         return [{ image: thumbnail, pin }];
       });
+      if (!title || !cards.length) return blocked();
       return { kind: "board", title, source, cards };
     }
     if (fixture.getAttribute("data-paper-window") === "pin") {
+      if (!title) return blocked();
       return {
         kind: "pin", source, title,
         image: image(fixture.querySelector("img")),
@@ -233,6 +264,42 @@ export function extract(): GuestView {
         publisher: link(fixture.querySelector("a[data-publisher]"))?.href,
       };
     }
+  }
+
+  // Pinterest guest browsing uses only exposed DOM links and images, never a feed or a hidden payload.
+  if (location.hostname === 'www.pinterest.com' && /^\/[a-z0-9_-]+\/[a-z0-9_-]+\/?$/i.test(location.pathname)) {
+    previewOnly = true;
+    const main = document.querySelector('main');
+    const title = text(main?.querySelector('h1') ?? null);
+    if (!title || scrollLocked) return blocked();
+    if (/^\/pin\/\d+\/?$/.test(location.pathname)) {
+      const heading = main?.querySelector('h1');
+      const primary = heading?.closest('article');
+      if (!primary) return unavailable();
+      const pictures = Array.from(primary.querySelectorAll('img')).filter((node) => visible(node));
+      const availableImage = pictures.length === 1 ? image(pictures[0]) : undefined;
+      const caption = paragraphs(primary).join(' ') || undefined;
+      const publisher = Array.from(primary.querySelectorAll('a[href]')).filter((node) => /^(visit|visit site|view recipe)$/i.test(text(node)))
+        .map((node) => link(node)).find((url) => url && url.origin !== location.origin);
+      if (!availableImage && !caption) return unavailable();
+      return { kind: 'pin', source: cleanSource, title, image: availableImage, caption, publisher: publisher ? publisher.origin + publisher.pathname : undefined };
+    }
+    const cards = Array.from(main?.querySelectorAll('a[href]') ?? []).flatMap((anchor) => {
+      const pin = link(anchor);
+      if (!pin || pin.origin !== location.origin || !/^\/pin\/\d+\/?$/.test(pin.pathname)) return [];
+      const thumbnail = image(anchor.querySelector('img'));
+      return thumbnail ? [{ image: thumbnail, pin: pin.origin + pin.pathname }] : [];
+    });
+    if (!cards.length) return unavailable();
+    return { kind: 'board', source: cleanSource, title, cards };
+  }
+
+  if (previewOnly) {
+    const article = document.querySelector('main article');
+    const title = text(article?.querySelector('h1') ?? null);
+    const body = paragraphs(article);
+    if (!title || !body.length) return blocked();
+    return { kind: 'preview', source, title, paragraphs: body };
   }
 
   const mains = Array.from(document.querySelectorAll('main, [role="main"]'));

@@ -18,6 +18,13 @@ if (mode === 'signin' || mode === 'subscribe') {
   prompt.innerHTML = '<p>' + (mode === 'signin' ? 'Sign in' : 'Subscribe') + ' to continue reading</p><button>Continue</button>';
   document.body.append(prompt);
 }
+if (mode === 'signup') {
+  const prompt = document.createElement('div');
+  prompt.className = 'edge';
+  prompt.setAttribute('role', 'dialog');
+  prompt.innerHTML = '<h2>Sign up for our newsletter</h2><button>Sign up</button>';
+  document.body.append(prompt);
+}
 if (mode === 'clipped') {
   document.querySelector('article').innerHTML = '<h1>Clipped first answer</h1><div class="spacing_log_answer_content" style="height: 65px; overflow: hidden"><p>Readable answer paragraph.</p><p>CLIPPED_ANSWER_MARKER</p><p>HIDDEN_ANSWER_MARKER</p></div><div class="spacing_log_answer_content"><p>SECOND_ANSWER_MARKER</p></div>';
 }

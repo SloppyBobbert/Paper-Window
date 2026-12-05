@@ -8,18 +8,18 @@ Paper Window is a Firefox Manifest V3 extension written in TypeScript. Vite buil
 
 1. Firefox gives the extension access to the active tab when the user selects the toolbar button.
 2. [`src/background.ts`](../src/background.ts) uses `browser.scripting.executeScript` to run the self-contained [`extract()`](../src/extract.ts) function in the tab.
-3. The extractor checks for visible access prompts and page layout signatures. It uses rendered DOM geometry, visibility and text ranges to select readable content. It returns a typed [`GuestView`](../src/view.ts) or an unavailable result.
-4. The background script makes a random key and writes the result to `browser.storage.session`. It opens `viewer.html` with that key in its fragment.
+3. The extractor checks for visible access prompts and page layout signatures. It uses rendered DOM geometry, visibility and text ranges to select readable content. It returns a typed [`GuestView`](../src/view.ts), an unavailable result, or a continuation result after using an explicit optional guest control.
+4. For a Guest View result, the background script makes a random key and writes the result to `browser.storage.session`. It opens `viewer.html` with that key in its fragment. A continuation result keeps the original tab active.
 5. [`src/viewer.ts`](../src/viewer.ts) reads and removes the temporary record, removes the fragment, and renders the typed result with text nodes. The viewer has no connection to the original page DOM.
 
-The design separates public reading from account and site interaction. The source tab remains open and unchanged. Guest View has its own navigation, focus handling and local display state.
+The design separates public reading from account and site interaction. A separate Guest View leaves the source unchanged. An explicit optional guest control can continue on the original page. Guest View has its own navigation, focus handling and local display state.
 
 ## Security and privacy boundaries
 
 The [manifest](../public/manifest.json) requests only `activeTab`, `scripting`, and `storage`. It does not request host permissions or background access to every website. Its extension-page content security policy prohibits remote scripts, forms, objects, and non-local image URLs. The manifest declares no required data collection.
 
 - The extension does not sign in, fetch another representation of a page, or open hidden account data.
-- A recognized visible access prompt stops extraction. Visibility checks exclude hidden, clipped, masked or blurred nodes. This is not a universal detector for every paywall or overlay.
+- A required-access or unknown blocking prompt stops extraction. A recognized optional promotional prompt can use its explicit site-supplied guest control. If a non-modal promotion leaves independently exposed public content, the preview checks viewport geometry and hit-testing before copying. Visibility checks exclude hidden, clipped, masked or blurred nodes. This is not a universal detector for every paywall or overlay.
 - Site adapters use route and DOM signatures to limit the reading region. They do not read internal feed objects or hidden application state.
 - Text becomes DOM text content, never source HTML. Image copies become local data URLs through canvas when Firefox permits this.
 - Source links omit fragments and unrecognized query keys. The extractor retains only narrowly validated routing values for supported layouts. Search source links use the site origin. This reduces exposure of URL data; it does not guarantee that every sensitive path or parameter is recognized.

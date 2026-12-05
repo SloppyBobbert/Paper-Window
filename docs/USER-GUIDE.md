@@ -25,7 +25,7 @@ Start with a public page that has no access prompt, for example:
 - [BBC News index](https://www.bbc.com/news)
 - [Python documentation](https://docs.python.org/3/tutorial/introduction.html)
 
-Select the toolbar button. Guest View opens in a new tab. The source tab does not change. The view uses the light or dark color setting from Firefox.
+Select the toolbar button. If a recognized optional promotion offers an explicit guest control, Paper Window activates it and stays on the original page. Otherwise, Guest View opens in a new tab if public content remains unobstructed. The source stays unchanged in this case. The viewer uses Firefox's light or dark color setting.
 
 ## 3. Run the offline demo
 
@@ -39,10 +39,10 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory demo
 
 Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in Firefox. Select one of the four cases. Each case contains fictional text or owned illustrations, not copied website content.
 
-- **Public article:** Open the Harbor Journal article and select the toolbar button. Guest View includes the article title, byline, and three paragraphs. It omits the sidebar.
+- **Signup interruption:** Open the local illustrated board with its signup prompt. Select **Enlarge**, press **Esc**, and select **Open pin**. Open a Guest View on the pin to see its image and caption.
 - **Visible excerpt:** Open the east pier excerpt. Guest View shows the public paragraph and the **Preview** label. It does not retrieve the rest of an article.
 - **Blocking prompt:** Open the blocked article. Guest View reports **Unavailable**. Return to the source; the prompt is still open.
-- **Image board:** Open the local illustrated board. Select **Enlarge**, press **Esc** to close the image, and select **Open pin**. Open a Guest View on the pin to see its image and caption.
+- **Public article:** Open the Harbor Journal article and select the toolbar button. Guest View includes the article title, byline, and three paragraphs. It omits the sidebar.
 
 Read the [demo guide and video transcripts](DEMO.md) for the same demonstration without a video player.
 
@@ -75,7 +75,7 @@ If a view is not useful, return to the source. A safe unavailable result is an i
 
 **The button is missing.** Check `about:debugging#/runtime/this-firefox`. Reinstall the ZIP if Firefox has restarted. Look for Paper Window in the Extensions menu.
 
-**Guest View says a prompt blocks the page.** Use the site's own controls if you choose to continue. Paper Window does not close prompts, sign in, or bypass access restrictions.
+**Guest View says a prompt blocks the page.** Use the site's own controls if you choose to continue. Paper Window does not close required access prompts, sign in, or bypass access restrictions.
 
 **The page cannot be read.** Some pages have no supported public layout. Firefox also restricts extension scripts on certain browser and Mozilla pages. Paper Window returns unavailable without copying data from those pages.
 

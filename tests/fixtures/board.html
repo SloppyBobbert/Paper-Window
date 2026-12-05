@@ -12,4 +12,12 @@
     <a href="https://example.org/pin/not-on-this-board/" data-pin>Related page</a>
   </article>
 </main>
+<div id="promotion" role="dialog" hidden style="position:fixed;right:12px;bottom:12px;width:220px;background:white;padding:12px;border:1px solid">
+  <h2>Sign up for more ideas</h2><button>Sign up</button>
+</div>
+<dialog id="required"><h2>Sign in to continue</h2><button>Log in</button></dialog>
+<script>
+  if (location.search === '?promotion') document.querySelector('#promotion').hidden = false;
+  if (location.search === '?required') document.querySelector('#required').showModal();
+</script>
 </html>

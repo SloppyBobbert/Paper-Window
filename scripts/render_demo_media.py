@@ -117,8 +117,8 @@ READING = [
     ('gate-guest', '07 / SAFE REFUSAL', ['Unavailable', 'means stop.'], ['No article text is copied', 'behind this prompt.'], 5, False),
 ]
 BOARD = [
-    ('board-source', '01 / OWNED FIXTURE', ['Start on an', 'image board.'], ['Two local illustrations.', 'Only one has a valid pin link.'], 4, False),
-    ('board-guest', '02 / DARK GUEST VIEW', ['A local image', 'board.'], ['The viewer follows Firefox’s', 'dark color setting.'], 5, False),
+    ('board-source', '01 / SIGNUP INTERRUPTION (LOCAL FIXTURE)', ['Start on an', 'image board.'], ['A promotional signup appears beside the exposed public board.'], 4, False),
+    ('board-guest', '02 / PUBLIC GUEST VIEW', ['A local image', 'board.'], ['Guest View shows only the exposed cards it can copy locally.'], 5, False),
     ('board-dialog', '03 / ENLARGE', ['Inspect an', 'image.'], ['Select Enlarge on the', 'rosemary cracker card.'], 5, False),
     ('board-closed', '04 / KEYBOARD', ['Escape returns', 'focus.'], ['Press Esc to close the', 'dialog and return focus', 'to the image control.'], 4, False),
     ('pin-source', '05 / LOCAL LINK', ['Open the pin.'], ['Follow the card’s validated', 'link to its original pin.'], 4, False),

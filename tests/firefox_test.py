@@ -63,13 +63,16 @@ class Driver:
         handle = until(lambda: next((h for h in self.request("/window/handles") if h not in previous), None))
         self.switch(handle)
 
-    def view(self):
-        source = self.request("/window")
-        previous = self.request("/window/handles")
+    def click_action(self):
         self.request("/moz/context", {"context": "chrome"})
         until(lambda: self.run(f"return !!document.querySelector('{ACTION}')?.getBoundingClientRect().width"))
         self.click(ACTION)
         self.request("/moz/context", {"context": "content"})
+
+    def view(self):
+        source = self.request("/window")
+        previous = self.request("/window/handles")
+        self.click_action()
         self.new_window(previous)
         until(lambda: self.run("return location.protocol === 'moz-extension:' && !!document.querySelector('main h1')?.textContent"))
         return source
@@ -208,12 +211,11 @@ def check_github_issue(driver, base):
 
 def check_restricted_pages(driver, base):
     driver.request("/url", {"url": base + "/article.html?newsletter"})
-    source = driver.view()
-    assert driver.run("return document.querySelector('h1').textContent") == "Guest View unavailable"
-    assert "harbor ferry" not in driver.run("return document.body.innerText")
-    driver.back_to_source(source)
+    previous = driver.request("/window/handles")
     assert driver.run("return document.querySelector('dialog').matches(':modal')")
-    driver.click("dialog button")
+    driver.click_action()
+    until(lambda: driver.run("return !document.querySelector('dialog').open"))
+    assert driver.request("/window/handles") == previous
     source = driver.view()
     assert driver.run("return document.querySelector('h1').textContent") == "Harbor ferry service"
     driver.back_to_source(source)
@@ -230,8 +232,10 @@ def check_restricted_pages(driver, base):
 
 
 def check_board(driver, base):
-    driver.request("/url", {"url": base + "/board.html"})
+    driver.request("/url", {"url": base + "/board.html?promotion"})
+    original = driver.run("return document.body.innerHTML")
     source = driver.view()
+    board_view = driver.request('/window')
     assert driver.run("return document.querySelector('h1').textContent") == "Holiday appetizers"
     assert driver.run("return [...document.querySelectorAll('.cards img')].map(i => i.alt)") == [
         "Rosemary crackers", "Cranberry tartlets"]
@@ -258,8 +262,17 @@ def check_board(driver, base):
     assert driver.run("return document.querySelector('footer a').href") == base + "/pin/rosemary/"
     driver.back_to_source(pin)
     driver.request("/window", method="DELETE")
-    driver.switch(source)
-    print("PASS: board image enlargement, missing link, direct pin, caption and publisher link", flush=True)
+    driver.switch(board_view)
+    driver.back_to_source(source)
+    assert driver.run("return document.body.innerHTML") == original
+    assert driver.run("return !document.querySelector('#promotion').hidden")
+    driver.request('/url', {'url': base + '/board.html?required'})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == 'unavailable'
+    assert not driver.run("return !!document.querySelector('.cards')")
+    driver.back_to_source(source)
+    assert driver.run("return document.querySelector('#required').matches(':modal')")
+    print("PASS: public board with promotional prompt, enlarge, direct pin, caption, publisher link and required-sign-in refusal", flush=True)
 
 
 def check_public_layouts(driver, base):
@@ -603,7 +616,7 @@ def check_reference_layouts(driver, base):
 
 def check_access_clipping_and_privacy(driver, base):
     sensitive = "&token=TOKEN_SECRET&password=PASSWORD_SECRET&email=EMAIL_SECRET&redirect=REDIRECT_SECRET#FRAGMENT_SECRET"
-    cases = [(mode, True) for mode in ["public", "signin", "subscribe", "clipped"]]
+    cases = [(mode, True) for mode in ["public", "signin", "subscribe", "clipped", "signup"]]
     cases += [("public", False), ("signin", False)]
     for mode, safe_routing in cases:
         routing = "&id=42&page=2&lang=en" if safe_routing else "&id=ID_SECRET&page=PAGE_SECRET&lang=LANG_SECRET"
@@ -632,6 +645,10 @@ def check_access_clipping_and_privacy(driver, base):
             assert kind == "unavailable"
             assert "A prompt blocks this page." in content
             assert "Readable public paragraph." not in content
+        elif mode == "signup":
+            assert kind == "preview"
+            assert driver.run("return [...document.querySelectorAll('article p')].map(p => p.textContent)") == ["Readable public paragraph."]
+            assert "Article text beneath" not in content
         elif mode == "clipped":
             assert kind == "preview"
             assert driver.run("return document.querySelector('.label').textContent") == "Preview"

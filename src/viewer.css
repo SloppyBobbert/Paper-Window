@@ -134,6 +134,7 @@ footer .action:hover { background: transparent; text-decoration: underline; text
   list-style: none;
 }
 
+.cards:has(> li:only-child) { grid-template-columns: minmax(0, 26rem); }
 .cards li { min-inline-size: 0; }
 .image-button {
   position: relative;

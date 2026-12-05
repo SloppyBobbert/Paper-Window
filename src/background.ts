@@ -10,6 +10,7 @@ browser.action.onClicked.addListener(async (tab) => {
       func: extract,
     });
     if (!injection?.result) throw new Error("No extraction result");
+    if (injection.result.kind === "continued") return;
     view = injection.result as GuestView;
   } catch {
     view = {

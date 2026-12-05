@@ -44,5 +44,8 @@ figure { margin: 0; max-width: 560px; }
 figcaption { margin-top: .6rem; color: var(--muted); }
 dialog { max-width: min(440px, calc(100vw - 2rem)); border: 1px solid var(--line); border-radius: .8rem; padding: 2rem; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: #15261dd1; }
+.signup-promotion { position: fixed; right: 1rem; bottom: 1rem; width: min(240px, calc(100vw - 2rem)); padding: 1rem; border: 1px solid var(--line); box-shadow: 0 6px 24px #0003; background: var(--paper); border-radius: .45rem; }
+.signup-promotion h2 { margin: 0; font-size: 1.1rem; }
+.signup-promotion p { margin: .5rem 0 1rem; }
 dialog h2 { font: 700 1.8rem Georgia, serif; margin: 0 0 .5rem; }
 @media(max-width: 650px) { .news-layout { grid-template-columns: 1fr; } .top .shell { flex-wrap: wrap; } .hero { padding-top: 2rem; } }

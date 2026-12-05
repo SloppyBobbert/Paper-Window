@@ -5,7 +5,7 @@
 ## Review in 90 seconds
 
 1. Open the [offline showcase](showcase.html) in a browser from the downloaded repository, or read the [README](../README.md).
-2. Watch [Guest View (32 seconds)](media/01-guest-view.mp4?raw=1) and [Image board (27 seconds)](media/02-image-board.mp4?raw=1). Both videos have on-screen captions. [Transcripts](DEMO.md) are available without a video player.
+2. Watch [Signup interruption and board (27 seconds)](media/02-image-board.mp4?raw=1), then [secondary reader (32 seconds)](media/01-guest-view.mp4?raw=1). Both videos have on-screen captions. [Transcripts](DEMO.md) are available without a video player.
 3. [Download the Firefox ZIP](../release/paper-window.zip?raw=1). Follow the three [installation steps](USER-GUIDE.md#1-install-the-add-on). No Node.js build or account is necessary.
 4. If you want a repeatable live demonstration, run the [offline demo](USER-GUIDE.md#3-run-the-offline-demo). The four source pages are owned synthetic fixtures.
 
@@ -19,7 +19,7 @@
 
 ### Overall creativity
 
-Paper Window uses a separate typed view for each type of public content, including excerpts, headline lists, public metadata, definitions, and supported images. It preserves an explicit Preview or Unavailable state instead of trying to turn all pages into full articles.
+Paper Window separates optional signup interruptions from required access prompts. It uses an explicit guest control when provided, or a temporary preview of unobstructed public content. The board demonstration opens a locally copied image and follows the real local pin link. Ordinary article reading and other typed public content views are secondary.
 
 ### Technical complexity
 

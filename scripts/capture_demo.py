@@ -92,7 +92,8 @@ def run_demo(driver, base, folder):
     assert driver.run("return document.querySelector('dialog').matches(':modal')")
     shot('gate-return')
 
-    navigate('/board.html')
+    navigate('/board.html?signup')
+    assert driver.run("return !document.querySelector('.signup-promotion').hidden")
     shot('board-source')
     theme(driver, True)
     source = driver.view()
@@ -119,6 +120,7 @@ def run_demo(driver, base, folder):
     driver.request('/window', method='DELETE')
     driver.switch(board_view)
     driver.back_to_source(source)
+    assert driver.run("return !document.querySelector('.signup-promotion').hidden")
     theme(driver, False)
     driver.request('/url', {'url': 'about:debugging#/runtime/this-firefox'})
     until(lambda: driver.run("return document.body.innerText.includes('Load Temporary Add-on')"))
