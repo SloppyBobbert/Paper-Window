@@ -1,8 +1,14 @@
-import type { GuestView, ViewImage } from "./view";
+import type { GuestView, ViewBlock, ViewImage } from "./view";
 
 // Firefox copies this function into the active tab, without its enclosing scope.
 export function extract(): GuestView {
-  const source = location.href;
+  const cleanSource = location.origin + location.pathname;
+  const item = /^\/item\/?$/.test(location.pathname) ? new URLSearchParams(location.search).get("id") : null;
+  const thread = item && /^\d+$/.test(item) ? document.querySelector(".fatitem") : null;
+  const question = /^\/questions\/\d+(?:\/[^/]+)?\/?$/.test(location.pathname) ? document.querySelector("#question") : null;
+  const wiki = /^\/wiki\/[^/]+\/?$/.test(location.pathname) && document.body.classList.contains("ns-0")
+    ? document.querySelector("#mw-content-text > .mw-parser-output") : null;
+  const source = thread ? `${cleanSource}?id=${item}` : question || wiki ? cleanSource : location.href;
   const notice = '[data-paywall], [id*="paywall" i], [class*="paywall" i], [data-subscription-gate]';
   const scrollLocked = [document.documentElement, document.body].some((node) => /hidden|clip/.test(getComputedStyle(node).overflowY));
   const blocked = () => ({
@@ -36,27 +42,45 @@ export function extract(): GuestView {
     return true;
   }
 
-  function text(element: Element | null): string {
+  function text(element: Element | null, code = false): string {
     if (!element || !visible(element)) return "";
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     let result = "";
+    let paragraph: Element | null = null;
     while (walker.nextNode()) {
       const node = walker.currentNode;
-      if (!node.parentElement || node.parentElement.closest("script, style, template")) continue;
+      const parent = node.parentElement;
+      if (!parent || parent.closest("script, style, template")) continue;
       range.selectNodeContents(node);
       const rects = Array.from(range.getClientRects()).filter((rect) => rect.width > 1);
-      if (rects.length && rects.every((rect) => visible(node.parentElement!, rect))) result += node.nodeValue;
-      else if (!node.nodeValue?.trim()) result += " ";
+      if (rects.length && rects.every((rect) => visible(parent, rect))) {
+        const next = code ? null : parent.closest("p");
+        if (next !== paragraph) result += " ";
+        paragraph = next;
+        result += node.nodeValue;
+      } else if (!rects.length && visible(parent) && !node.nodeValue?.trim()) {
+        result += code ? node.nodeValue : " ";
+      }
     }
-    return result.replace(/\s+/g, " ").trim();
+    return code ? result.replace(/\n$/, "") : result.replace(/\s+/g, " ").trim();
+  }
+
+  function readingBlocks(root: Element, selector: string, lowerHeadings = false): ViewBlock[] {
+    return Array.from(root.querySelectorAll(selector)).flatMap((node) => {
+      if (node.closest(`aside, nav, footer, form, figure, header, ${notice}`)) return [];
+      const tag = node.tagName === "PRE" ? "pre" : node.matches("h2, h3")
+        ? lowerHeadings || node.tagName === "H3" ? "h3" : "h2" : "p";
+      const content = text(node, tag === "pre");
+      return content.trim() ? [{ tag, text: content }] : [];
+    });
   }
 
   function paragraphs(root: Element | null, byline: Element | null = null, selector = "p"): string[] {
     return Array.from(root?.querySelectorAll(selector) ?? [])
       .filter((p) => !p.closest(`aside, nav, footer, form, figure, header, ${notice}`) &&
         !p.contains(byline) && !byline?.contains(p))
-      .map(text)
+      .map((node) => text(node))
       .filter(Boolean);
   }
 
@@ -142,7 +166,55 @@ export function extract(): GuestView {
       .some((node) => restriction.test(text(node))))) return blocked();
 
   // Use a page's existing post or answer elements, never feed data or hidden state.
-  const cleanSource = location.origin + location.pathname;
+  if (thread) {
+    if (scrollLocked) return blocked();
+    const title = text(thread.querySelector(".titleline > a"));
+    const body = text(thread.querySelector(".toptext"));
+    const blocks: ViewBlock[] = body ? [{ tag: "p", text: body }] : [];
+    let count = 0;
+    for (const row of document.querySelectorAll(".comment-tree tr.comtr")) {
+      const comment = text(row.querySelector(".commtext"));
+      if (!comment) continue;
+      if (!count) blocks.push({ tag: "h2", text: "Comments" });
+      const author = text(row.querySelector('.comhead > a[href^="user?id="]'));
+      blocks.push({ tag: "h3", text: author || "Comment" }, { tag: "p", text: comment });
+      if (++count === 5) break;
+    }
+    if (!title || !blocks.length) return unavailable();
+    const summary = count ? "This view shows up to five readable comments. Open the original page for the discussion." :
+      "This view shows the submission text. Open the original page for the discussion.";
+    return { kind: "preview", source, title, summary, blocks };
+  }
+
+  if (question) {
+    if (scrollLocked) return blocked();
+    const title = text(document.querySelector("#question-header h1"));
+    const selector = ".s-prose > :is(p, pre, h2, h3)";
+    const body = readingBlocks(question, selector, true);
+    if (!title || !body.length) return unavailable();
+    const blocks: ViewBlock[] = [{ tag: "h2", text: "Question" }, ...body];
+    const answers = document.querySelectorAll("#answers .answer");
+    const ordered = Array.from(answers).sort((a, b) => Number(b.matches(".accepted-answer")) - Number(a.matches(".accepted-answer")));
+    let summary = "This view shows the question. Open the original page for answers and comments.";
+    for (const answer of ordered) {
+      const body = readingBlocks(answer, selector, true);
+      if (!body.length) continue;
+      blocks.push({ tag: "h2", text: answer.matches(".accepted-answer") ? "Accepted answer" : "First readable answer" }, ...body);
+      summary = "This view shows the question and one answer. Open the original page for the full discussion.";
+      break;
+    }
+    return { kind: "preview", source, title, summary, blocks };
+  }
+
+  if (wiki) {
+    if (scrollLocked) return blocked();
+    const title = text(document.querySelector("#firstHeading"));
+    const blocks = readingBlocks(wiki, ":scope > p, section > p, .mw-heading > :is(h2, h3)");
+    if (!title || !blocks.some((block) => block.tag === "p")) return unavailable();
+    const summary = "This view shows article text and headings. Open the original page for images and references.";
+    return { kind: "article", source, title, summary, blocks };
+  }
+
   const video = /^\/(@[a-z0-9._-]+)\/video\/\d+\/?$/i.exec(location.pathname);
   if (video) {
     const caption = Array.from(document.querySelectorAll('[data-e2e="video-desc"], [data-e2e="browse-video-desc"]'))
@@ -154,7 +226,7 @@ export function extract(): GuestView {
       });
     const captionText = text(caption ?? null);
     if (!captionText) return unavailable();
-    const creator = Array.from(document.querySelectorAll(`a[href="/${video[1]}"]`)).map(text).find(Boolean);
+    const creator = Array.from(document.querySelectorAll(`a[href="/${video[1]}"]`)).map((node) => text(node)).find(Boolean);
     return { kind: "article", source: cleanSource, title: creator || "Video post", paragraphs: [captionText] };
   }
   if (/^\/@[a-z0-9._-]+\/?$/i.test(location.pathname)) {
@@ -187,7 +259,7 @@ export function extract(): GuestView {
 
   if (!preview && scrollLocked) return blocked();
   const ownTitle = text(article?.querySelector("h1") ?? null);
-  const headings = ownTitle ? [ownTitle] : Array.from(document.querySelectorAll("h1")).map(text).filter(Boolean);
+  const headings = ownTitle ? [ownTitle] : Array.from(document.querySelectorAll("h1")).map((node) => text(node)).filter(Boolean);
   const title = headings.length === 1 ? headings[0] : "";
   const root = preview ?? article?.querySelector('[itemprop="articleBody"]') ?? article;
   const byline = article?.querySelector('[rel~="author"], .byline, [itemprop="author"]') ?? document.querySelector(".Page-authors");

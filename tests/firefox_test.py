@@ -99,6 +99,54 @@ def check_article(driver, base):
     print("PASS: toolbar permission, ordered article, source link, temporary viewer, unchanged source page", flush=True)
 
 
+def check_discussion_and_reference_layouts(driver, base):
+    discussion = "/item/?id=42"
+    question = "/questions/42/tool-rack/"
+    wiki = "/wiki/Workshop_clock/"
+    cases = [
+        (discussion + "&tracking=test#foot", discussion, "preview", "Plans for a shared workshop", [
+            ["P", "The workshop needs a tool rack."], ["H2", "Comments"],
+            ["H3", "fixture-builder"], ["P", "Start with the small tools. Leave room for the clamps."],
+            *[block for number in range(2, 6) for block in (
+                ["H3", "fixture-reader"], ["P", f"Workshop comment {number}."],
+            )],
+        ], "up to five readable comments"),
+        (question + "?tracking=test#answer", question, "preview", "How do I label a shelf?", [
+            ["H2", "Question"], ["P", "My tool rack needs a shelf label."],
+            ["PRE", 'def label():\n    return "Tools"'],
+            ["H2", "Accepted answer"], ["P", "Print the label in large type."],
+        ], "question and one answer"),
+        (wiki + "?tracking=test#Calibration", wiki, "article", "Workshop clock", [
+            ["P", "A workshop clock marks the start of a shift."],
+            ["H2", "Calibration"], ["P", "Check the clock at noon."],
+            ["H3", "Daily check"], ["P", "Compare it with the station clock."],
+        ], "article text and headings"),
+    ]
+    for path, clean, kind, title, blocks, summary in cases:
+        driver.request("/url", {"url": base + path})
+        source = driver.view()
+        assert driver.run("return document.querySelector('#view').dataset.kind") == kind
+        assert driver.run("return document.querySelector('h1').textContent") == title
+        assert driver.run("return [...document.querySelectorAll('article > *')].map(e => [e.tagName, e.textContent])") == blocks
+        assert summary in driver.run("return document.querySelector('.notice').textContent")
+        assert driver.run("return document.querySelector('main footer a').href") == base + clean
+        driver.back_to_source(source)
+        assert driver.run("return location.href") == base + path
+
+    driver.request("/url", {"url": base + question + "?prompt"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+    assert "A prompt blocks this page." in driver.run("return document.body.innerText")
+    assert "My tool rack needs a shelf label." not in driver.run("return document.body.innerText")
+    assert driver.run("return document.querySelector('main footer a').href") == base + question
+    driver.back_to_source(source)
+    driver.click("dialog button")
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
+    driver.back_to_source(source)
+    print("PASS: Hacker News discussion, Stack Overflow question and accepted answer, Wikipedia article, prompt safety", flush=True)
+
+
 def check_restricted_pages(driver, base):
     driver.request("/url", {"url": base + "/article.html?newsletter"})
     source = driver.view()
@@ -268,6 +316,7 @@ def main():
             check_restricted_pages(driver, base)
             check_board(driver, base)
             check_public_layouts(driver, base)
+            check_discussion_and_reference_layouts(driver, base)
             check_view_layout(driver, base)
         finally:
             if driver.session:

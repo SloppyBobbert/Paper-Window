@@ -36,6 +36,9 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory tests/fixtures
 - **TikTok:** A public profile can show its name, handle, and bio. A video page can show its caption if the visitor can already see it. Guest View does not play video or get past age and sign-in prompts.
 - **Reddit:** An individual text post can show its title, author, and readable paragraphs. Guest View labels collapsed posts **Preview**. Use **Read more** on Reddit to expand the post, then open a new view. Comments are not included.
 - **Quora:** A question can show the readable text of its first answer. Guest View labels a collapsed answer **Preview**. It does not open other answers or expand the answer for you.
+- **Hacker News:** An [item discussion](https://news.ycombinator.com/item?id=8863) can show the submission text and up to five readable comments. Open the original page to see the full thread.
+- **Stack Overflow:** A [question page](https://stackoverflow.com/questions/231767/what-does-the-yield-keyword-do-in-python) can show the question, code blocks, and one readable answer. Guest View shows the accepted answer first if it is readable. It does not copy comments or open other answer pages.
+- **Wikipedia:** An [article page](https://en.wikipedia.org/wiki/Tabulating_machine) can show text and section headings. Open the original page for images, lists, and references.
 - **News:** The reading view works with article layouts such as those on NASA Science, AP News, and ProPublica. A recognized sign-in prompt blocks the view. If a site shows a partial article with a clear preview label, the view can show that excerpt. Not all publishers use these layouts.
 
 Guest View uses the active tab. It does not fetch hidden text, dismiss prompts, or request access to all websites. The board and pin views use the included fixtures. Live Pinterest is not supported. If Firefox cannot copy an image without a new network request, Guest View omits it.

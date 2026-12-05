@@ -52,9 +52,15 @@ function render(data: GuestView) {
     add("p", data.message).className = "notice";
   } else if (data.kind === "article" || data.kind === "preview") {
     if (data.byline) add("p", data.byline, header).className = "byline";
-    if (data.kind === "preview") add("p", "This view shows an excerpt. Open the original page for more.").className = "notice";
+    const summary = "summary" in data ? data.summary :
+      data.kind === "preview" ? "This view shows an excerpt. Open the original page for more." : "";
+    if (summary) add("p", summary).className = "notice";
     const article = add("article", "");
-    for (const paragraph of data.paragraphs) add("p", paragraph, article);
+    if ("blocks" in data) {
+      for (const block of data.blocks) add(block.tag, block.text, article);
+    } else {
+      for (const paragraph of data.paragraphs) add("p", paragraph, article);
+    }
   } else if (data.kind === "board") {
     if (!data.cards.length) {
       add("p", "No images could be copied from this board.").className = "notice";
