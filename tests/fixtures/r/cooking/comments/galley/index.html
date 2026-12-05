@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Reddit post fixture</title>
+<shreddit-post subreddit-prefixed-name="r/Cooking" author="u/tester">
+  <h1>Galley kitchen setup</h1>
+  <span slot="authorName">u/tester</span>
+  <div id="t3-post-rtjson-content" style="max-height: 44px; overflow: hidden">
+    <p>Everything is within one arm reach.</p>
+    <p>Cleanup takes five minutes.</p>
+  </div>
+  <button type="button" onclick="document.querySelector('#t3-post-rtjson-content').style.maxHeight='none'; this.remove();">Read more</button>
+</shreddit-post>
+</html>

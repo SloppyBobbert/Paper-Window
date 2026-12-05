@@ -172,7 +172,7 @@ function render(data: GuestView) {
     details.className = "pin-details";
     const meta = add("div", "", details);
     meta.className = "view-meta";
-    add("span", "Pin", meta).className = "kind-tag";
+    add("span", data.kindLabel || "Pin", meta).className = "kind-tag";
     if (host) add("span", host, meta).className = "source-name";
 
     add("h1", data.title, details);
@@ -200,14 +200,15 @@ function render(data: GuestView) {
     const meta = add("div", "", header);
     meta.className = "view-meta";
     const count = data.cards.length;
-    add("span", `Board · ${count} ${count === 1 ? "item" : "items"}`, meta).className = "kind-tag";
+    const boardLabel = data.kindLabel || "Board";
+    add("span", `${boardLabel} · ${count} ${count === 1 ? "item" : "items"}`, meta).className = "kind-tag";
     if (host) add("span", host, meta).className = "source-name";
     add("h1", data.title, header);
     if (data.subtitle) add("p", data.subtitle, header).className = "subtitle";
     if (data.notice) add("p", data.notice, header).className = "notice";
 
     if (!data.cards.length) {
-      add("p", "No images could be copied from this board.").className = "notice";
+      add("p", "No images could be copied from this page.").className = "notice";
     } else {
       const list = add("ul", "");
       list.className = "cards";
@@ -257,7 +258,7 @@ function render(data: GuestView) {
         picture(card.image, stage);
         dialogLinkSlot.replaceChildren();
         const pinUrl = webUrl(card.pin);
-        if (pinUrl) outbound("Open pin", pinUrl, dialogLinkSlot, "primary");
+        if (pinUrl) outbound(card.linkLabel || "Open pin", pinUrl, dialogLinkSlot, "primary");
         prevBtn.hidden = cards.length <= 1;
         nextBtn.hidden = cards.length <= 1;
       }
@@ -307,8 +308,9 @@ function render(data: GuestView) {
           details.className = "card-details";
           if (label) add("p", label, details);
           if (pin) {
-            const anchor = outbound("Open pin", pin, details, "inline");
-            if (label) anchor.setAttribute("aria-label", `Open pin: ${label}`);
+            const linkText = card.linkLabel || "Open pin";
+            const anchor = outbound(linkText, pin, details, "inline");
+            if (label) anchor.setAttribute("aria-label", `${linkText}: ${label}`);
           }
         }
       });

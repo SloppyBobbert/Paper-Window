@@ -13,13 +13,17 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   const source = cleanSource + (safeQuery.size ? `?${safeQuery}` : "");
 
   const isPinterest = /(?:^|\.)pinterest\.com$/i.test(location.hostname);
-  const paywallSelector = '[data-paywall], [id*="paywall" i], [class*="paywall" i], [data-subscription-gate]';
+  const isInstagram = /(?:^|\.)instagram\.com$/i.test(location.hostname);
+  const isReddit = /(?:^|\.)reddit\.com$/i.test(location.hostname);
+  const isTikTok = /(?:^|\.)tiktok\.com$/i.test(location.hostname);
+
+  const paywallSelector = '[data-paywall], [id*="paywall" i], [class*="paywall" i], [data-subscription-gate], #gateway-content';
   const dialogSelector = 'dialog[open], [role="dialog"], [aria-modal="true"], #gateway-content';
   const scrollLocked = [document.documentElement, document.body]
     .some((node) => /hidden|clip/.test(getComputedStyle(node).overflowY));
 
-  const hardRestriction = /\b(?:subscribe|sign in|log in|register|sign up)\s+to\s+(?:continue(?:\s+reading)?|read\s+(?:the|this)\s+(?:full\s+)?(?:article|story))|\b(?:paywall|subscription\s+required|members\s+only)\b/i;
-  const promoSignal = /\b(?:newsletter|sign up|signup|create (?:an? )?account|join for free|discover more ideas|get the best experience|welcome to pinterest|log in to see more|not on pinterest yet)\b/i;
+  const hardRestriction = /\b(?:subscribe|sign in|log in|register|sign up)\s+to\s+(?:continue(?:\s+reading)?|read\s+(?:the|this)\s+(?:full\s+)?(?:article|story))|\b(?:paywall|subscription\s+required|members\s+only|confirm your age)\b/i;
+  const promoSignal = /\b(?:newsletter|sign up|signup|create (?:an? )?account|join for free|discover more ideas|get the best experience|welcome to pinterest|log in to see more|not on pinterest yet|never miss a post|stay in the loop|see photos, videos and more|continue as guest)\b/i;
   const guestControlPattern = /^(?:not now|skip|continue as (?:a )?guest|no thanks|maybe later|close(?:\s+[\w\s]{0,24})?|dismiss(?:\s+[\w\s]{0,24})?)$/i;
 
   const signInRequired = (
@@ -86,9 +90,10 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   }
 
   function onScreen(node: Element | null): boolean {
-    if (!node || !visible(node)) return false;
+    if (!node || !visible(node, node.getBoundingClientRect(), true)) return false;
     const rect = node.getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.left + Math.min(20, rect.width / 2), rect.top + Math.min(8, rect.height / 2));
+    if (rect.top < 0 || rect.left < 0 || rect.bottom > innerHeight || rect.right > innerWidth) return false;
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
     return !!hit && node.contains(hit);
   }
 
@@ -116,12 +121,17 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     return result.replace(/\s+/g, " ").trim();
   }
 
-  function paragraphs(root: Element | null, byline: Element | null = null, ignoreOverlay = false): string[] {
-    return Array.from(root?.querySelectorAll("p") ?? [])
+  function paragraphs(root: Element | null, byline: Element | null = null, ignoreOverlay = false, selector = "p"): string[] {
+    return Array.from(root?.querySelectorAll(selector) ?? [])
       .filter((p) => !p.closest(`aside, nav, footer, form, figure, header, ${paywallSelector}`) &&
         !p.contains(byline) && !byline?.contains(p))
       .map((node) => text(node, ignoreOverlay))
       .filter(Boolean);
+  }
+
+  function hasReadMore(root: Element): boolean {
+    return Array.from(root.querySelectorAll('button, [role="button"]'))
+      .some((node) => /^(more|read more|continue reading)$/i.test(text(node)));
   }
 
   function link(anchor: Element | null, ignoreOverlay = false): URL | undefined {
@@ -134,7 +144,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   function cleanOutboundUrl(url: URL): string {
     const cleaned = new URL(url.href);
     for (const key of Array.from(cleaned.searchParams.keys())) {
-      if (/^(?:utm_|fbclid|gclid|epik|mc_|ref_src|source)/i.test(key)) {
+      if (/^(?:utm_|fbclid|gclid|epik|mc_|ref_src|source|igshid)/i.test(key)) {
         cleaned.searchParams.delete(key);
       }
     }
@@ -161,15 +171,17 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     };
   }
 
-  async function copyImage(element: Element | null, ignoreOverlay = false): Promise<ViewImage | undefined> {
+  async function copyImage(
+    element: Element | null,
+    ignoreOverlay = false,
+    allowCover = false,
+  ): Promise<ViewImage | undefined> {
     if (!(element instanceof HTMLImageElement) || !element.complete || !element.naturalWidth) return;
     if (!visible(element, element.getBoundingClientRect(), ignoreOverlay)) return;
-    if (["cover", "none"].includes(getComputedStyle(element).objectFit)) return;
+    if (!allowCover && ["cover", "none"].includes(getComputedStyle(element).objectFit)) return;
     try {
       return drawImageToDataUrl(element, element.alt);
     } catch {
-      // Retry cross-origin images with anonymous CORS (no cookies/credentials) and cache reload
-      // so Firefox sends an Origin header instead of reusing a non-CORS image cache entry.
       const src = element.currentSrc || element.src;
       const parsed = URL.parse(src);
       if (!parsed || !["https:", "http:"].includes(parsed.protocol)) return;
@@ -212,9 +224,19 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     }
   }
 
+  function controlLabel(button: Element): string {
+    return (
+      button.getAttribute("aria-label") ||
+      button.querySelector("[aria-label]")?.getAttribute("aria-label") ||
+      button.querySelector("svg title")?.textContent ||
+      text(button, true)
+    ).trim();
+  }
+
   function isPromotionalPrompt(node: Element): boolean {
     if (node.id === "gateway-content") return false;
-    const content = text(node, true);
+    const raw = (node instanceof HTMLElement ? node.innerText : node.textContent) ?? "";
+    const content = (text(node, true) || raw).replace(/\s+/g, " ").trim();
     return promoSignal.test(content) && !hardRestriction.test(content);
   }
 
@@ -228,7 +250,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     return signInRequired();
   }
 
-  // 2. Visible dialogs & modals: use explicit guest/dismiss controls first on promotional prompts.
+  // 2. Visible dialogs & modals: prioritize clicking explicit guest/dismiss controls on promotional prompts.
   const prompts = Array.from(document.querySelectorAll(dialogSelector))
     .filter((node) => visible(node, node.getBoundingClientRect(), true));
 
@@ -246,7 +268,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         if (button instanceof HTMLButtonElement && button.form && button.type === "submit" && button.form.method !== "dialog") {
           return false;
         }
-        const label = (button.getAttribute("aria-label") || text(button, true)).trim();
+        const label = controlLabel(button);
         return guestControlPattern.test(label) && !/\b(?:sign in|log in|sign up)\b/i.test(label);
       });
 
@@ -358,7 +380,6 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
 
       let publisher: string | undefined;
       let publisherLabel: string | undefined;
-      // Prefer recipe/visit CTA links or deep attribution links over root homepage links.
       const externalLinks = linkCandidates
         .map((node) => ({ node, url: link(node, ignoreOverlay), label: text(node, ignoreOverlay) }))
         .filter((item): item is { node: Element; url: URL; label: string } =>
@@ -402,7 +423,6 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         return signInRequired("Sign-in is required to view this Pinterest board. Open the original page to sign in.");
       }
 
-      // Optional short board description directly rendered below the board title.
       const subtitleEl = headingEl?.parentElement?.querySelector("p, div[data-test-id='board-description']") ??
         Array.from(root.querySelectorAll("p, span, div")).find((el) => {
           if (!outsideDialog(el) || el.contains(headingEl) || el.children.length > 0) return false;
@@ -413,7 +433,6 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         }) ?? null;
       const subtitle = subtitleEl ? text(subtitleEl, ignoreOverlay) : undefined;
 
-      // Collect cards with real exposed /pin/<id>/ links first.
       const seenImages = new Set<string>();
       const cards: BoardCard[] = [];
 
@@ -432,8 +451,6 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         if (cards.length >= 24) break;
       }
 
-      // If Pinterest rendered preview thumbnails without exposing /pin/<id>/ links (e.g. gated-pin-image),
-      // include those already-rendered thumbnails and clearly note that pin links were withheld server-side.
       let linksWithheld = false;
       if (!cards.length) {
         const gatedImgs = Array.from(root.querySelectorAll('[data-test-id="gated-pin-image"] img, [data-test-id="pin"] img'))
@@ -464,7 +481,145 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     }
   }
 
-  // 6. Preview-only fallback when a non-modal promotional prompt coexists with public content.
+  // 6. Public Instagram post & profile gallery extraction.
+  if (isInstagram) {
+    const igPostMatch = /^\/(?:([a-z0-9._]+)\/)?(?:p|reel)\/[a-z0-9_-]+\/?$/i.exec(location.pathname);
+    if (igPostMatch) {
+      const root = document.querySelector("main") ?? document.querySelector("article") ?? document.body;
+      const imgEl = Array.from(root.querySelectorAll("img"))
+        .filter((img) => outsideDialog(img) && img.naturalWidth >= 300 && !/profile picture/i.test(img.alt))
+        .sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)[0] ?? null;
+      const availableImage = await copyImage(imgEl, false, true);
+
+      const handle = igPostMatch[1] ||
+        text(root.querySelector('header a[href^="/"]')) ||
+        "Instagram post";
+      const title = handle.startsWith("@") || handle === "Instagram post" ? handle : `@${handle}`;
+
+      // Instagram renders the post caption in an <h1> or the longest span/div inside the post column.
+      const captionEl = root.querySelector("h1") ??
+        Array.from(root.querySelectorAll("span"))
+          .filter((el) => outsideDialog(el) && !el.querySelector("button, time, a[href*='/accounts/']") && !el.closest("header, nav, footer"))
+          .map((el) => ({ el, txt: text(el) }))
+          .filter((item) => item.txt.length >= 20 && !/^(?:Log In|Sign Up|Follow|See more|Like|Comment|Share)/i.test(item.txt) && !/\bFollow\b/.test(item.txt))
+          .sort((a, b) => b.txt.length - a.txt.length)[0]?.el ?? null;
+      const rawCaption = text(captionEl);
+      const caption = rawCaption
+        ? rawCaption.replace(new RegExp(`^${handle.replace(/^@/, "")}\\s+\\d+[smhdw]\\s*`, "i"), "").trim()
+        : undefined;
+
+      if (!availableImage && !caption) {
+        return signInRequired("Sign-in is required to view this Instagram post. Open the original page to sign in.");
+      }
+
+      return {
+        kind: "pin",
+        kindLabel: "Post",
+        source: cleanSource,
+        title,
+        image: availableImage,
+        caption,
+      };
+    }
+
+    const igProfileMatch = /^\/([a-z0-9._]+)\/?$/i.exec(location.pathname);
+    if (igProfileMatch && !/^(?:accounts|explore|reels|direct|stories|p|reel|legal)$/i.test(igProfileMatch[1])) {
+      const root = document.querySelector("main") ?? document.body;
+      const handle = igProfileMatch[1];
+      const heading = text(root.querySelector("header h2, header h1")) || `@${handle}`;
+      const title = heading === handle ? `@${handle}` : heading;
+      const subtitle = Array.from(root.querySelectorAll("header span, header div"))
+        .filter((el) => outsideDialog(el) && el.children.length === 0)
+        .map((el) => text(el))
+        .find((t) => t.length >= 16 && t.length <= 200 && !/followers|following|posts|follow|message/i.test(t));
+
+      const seen = new Set<string>();
+      const cards: BoardCard[] = [];
+      const postAnchors = Array.from(root.querySelectorAll('a[href*="/p/"], a[href*="/reel/"]')).filter(outsideDialog);
+      for (const anchor of postAnchors) {
+        const postUrl = link(anchor);
+        if (!postUrl || !/(?:^|\.)instagram\.com$/i.test(postUrl.hostname)) continue;
+        const imgEl = anchor.querySelector("img");
+        if (!imgEl || !outsideDialog(imgEl) || imgEl.naturalWidth < 150) continue;
+        const key = postUrl.origin + postUrl.pathname;
+        if (seen.has(key)) continue;
+        const thumbnail = await copyImage(imgEl, false, true);
+        if (!thumbnail) continue;
+        seen.add(key);
+        cards.push({ image: thumbnail, pin: key, linkLabel: "Open post" });
+        if (cards.length >= 18) break;
+      }
+
+      if (!cards.length) {
+        return signInRequired("Sign-in is required to view posts on this profile. Open the original page to sign in.");
+      }
+
+      return {
+        kind: "board",
+        kindLabel: "Profile",
+        source: cleanSource,
+        title,
+        subtitle,
+        cards,
+      };
+    }
+  }
+
+  // 7. Public Reddit post extraction (<shreddit-post>).
+  const redditPost = document.querySelector("shreddit-post");
+  if ((isReddit || redditPost) && redditPost && /\/comments\/[a-z0-9]+(?:\/|$)/i.test(location.pathname)) {
+    if (scrollLocked) return signInRequired();
+    const title = text(redditPost.querySelector("h1"));
+    if (!title) return unavailable();
+    const body = redditPost.querySelector('[id$="-post-rtjson-content"]') ?? redditPost.querySelector('div[slot="text-body"]');
+    const clipped = body && body.scrollHeight > body.clientHeight + 1 && /hidden|clip/.test(getComputedStyle(body).overflowY);
+    const kind = clipped || hasReadMore(redditPost) ? "preview" : "article";
+    const sub = redditPost.getAttribute("subreddit-prefixed-name");
+    const author = text(redditPost.querySelector('[slot="authorName"]')) || redditPost.getAttribute("author") || "";
+    const byline = [sub, author].filter(Boolean).join(" · ") || undefined;
+    const paras = paragraphs(body);
+    const postImg = redditPost.querySelector('[slot="post-media-container"] img, img#post-image');
+    const copiedImg = !paras.length && postImg ? await copyImage(postImg, false, true) : undefined;
+    if (copiedImg) {
+      return {
+        kind: "pin",
+        kindLabel: sub || "Reddit post",
+        source: cleanSource,
+        title,
+        image: copiedImg,
+        caption: byline,
+      };
+    }
+    if (!paras.length) return unavailable();
+    return { kind, source: cleanSource, title, byline, paragraphs: paras };
+  }
+
+  // 8. Public TikTok profile & video caption extraction.
+  const ttVideo = /^\/(@[a-z0-9._-]+)\/video\/\d+\/?$/i.exec(location.pathname);
+  if (ttVideo) {
+    const captionNode = Array.from(document.querySelectorAll('[data-e2e="video-desc"], [data-e2e="browse-video-desc"]'))
+      .find((node) => onScreen(node));
+    const captionText = text(captionNode ?? null);
+    if (!captionText) return unavailable();
+    const creator = Array.from(document.querySelectorAll(`a[href="/${ttVideo[1]}"]`)).map((node) => text(node)).find(Boolean);
+    return { kind: "article", source: cleanSource, title: creator || ttVideo[1], paragraphs: [captionText] };
+  }
+  if ((isTikTok || document.querySelector('[data-e2e="user-title"]')) && /^\/@[a-z0-9._-]+\/?$/i.test(location.pathname)) {
+    const title = text(document.querySelector('[data-e2e="user-title"]'));
+    if (title) {
+      const sub = text(document.querySelector('[data-e2e="user-subtitle"]'));
+      const bio = text(document.querySelector('[data-e2e="user-bio"]'));
+      return {
+        kind: "article",
+        source: cleanSource,
+        title,
+        byline: sub ? `@${sub.replace(/^@/, "")}` : undefined,
+        paragraphs: bio ? [bio] : [],
+      };
+    }
+  }
+
+  // 9. Preview-only fallback when a non-modal promotional prompt coexists with public content.
   if (previewOnly) {
     const article = document.querySelector("main article") ?? document.querySelector("article") ?? document.querySelector("main");
     const title = text(article?.querySelector("h1") ?? null);
@@ -481,7 +636,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     };
   }
 
-  // 7. Simple fallback for ordinary public articles and explicitly labeled previews.
+  // 10. Simple fallback for ordinary public articles (including free NYT & standard news articles) and labeled excerpts.
   const mains = Array.from(document.querySelectorAll('main, [role="main"]'));
   const main = mains.find((node) => node.querySelector("h1") && node.querySelector("p")) ??
     mains.find((node) => node.querySelector("p")) ?? mains[0] ?? null;
@@ -500,8 +655,11 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   const ownTitle = text(article?.querySelector("h1") ?? null);
   const headings = ownTitle ? [ownTitle] : Array.from(document.querySelectorAll("h1")).map((node) => text(node)).filter(Boolean);
   const title = headings.length === 1 ? headings[0] : "";
-  const root = preview ?? article?.querySelector('[itemprop="articleBody"]') ?? article;
-  const byline = article?.querySelector('[rel~="author"], .byline, [itemprop="author"]') ?? null;
+  const root = preview ??
+    article?.querySelector('section[name="articleBody"]') ??
+    article?.querySelector('[itemprop="articleBody"]') ??
+    article;
+  const byline = article?.querySelector('[rel~="author"], .byline, [itemprop="author"], [data-testid="byline"]') ?? null;
   const body = paragraphs(root, byline);
 
   if (!title || !body.length) return unavailable();

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>News article and gateway fixture</title>
+<main>
+  <article>
+    <h1>City opens new footbridge</h1>
+    <p data-testid="byline">By Alex Lin</p>
+    <section name="articleBody">
+      <p>The footbridge connects the station to the river park.</p>
+      <p>Cyclists and pedestrians can cross starting Monday.</p>
+    </section>
+  </article>
+</main>
+<div id="gateway-content" hidden style="position:fixed;inset:0;background:white;padding:32px">
+  <h2>Subscribe to continue reading</h2>
+  <button type="button">Subscribe</button>
+</div>
+<script>
+  if (location.search === '?gateway') document.querySelector('#gateway-content').hidden = false;
+</script>
+</html>

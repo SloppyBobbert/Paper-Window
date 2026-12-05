@@ -8,6 +8,7 @@ export type ViewImage = {
 export type BoardCard = {
   image: ViewImage;
   pin?: string;
+  linkLabel?: string;
   caption?: string;
 };
 
@@ -16,6 +17,7 @@ export type GuestView =
       kind: "pin";
       source: string;
       title: string;
+      kindLabel?: string;
       image?: ViewImage;
       caption?: string;
       publisher?: string;
@@ -25,6 +27,7 @@ export type GuestView =
       kind: "board";
       source: string;
       title: string;
+      kindLabel?: string;
       subtitle?: string;
       notice?: string;
       cards: BoardCard[];

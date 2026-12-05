@@ -232,6 +232,52 @@ def check_prompt_regressions_and_privacy(driver, base):
     print("PASS: positive/negative signup regressions, sign-in/subscribe refusals, and URL privacy", flush=True)
 
 
+def check_main_sites_regressions(driver, base):
+    # Reddit <shreddit-post>: clipped preview -> expand -> full article.
+    driver.request("/url", {"url": base + "/r/cooking/comments/galley/?js_challenge=1&token=SECRET"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
+    assert driver.run("return document.querySelector('h1').textContent") == "Galley kitchen setup"
+    assert driver.run("return document.querySelector('.byline').textContent") == "r/Cooking · u/tester"
+    assert driver.run("return document.querySelector('footer a').href") == base + "/r/cooking/comments/galley/"
+    driver.back_to_source(source)
+    driver.click("shreddit-post button")
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "article"
+    assert driver.run("return [...document.querySelectorAll('article p')].map(p => p.textContent)") == [
+        "Everything is within one arm reach.", "Cleanup takes five minutes."]
+    driver.back_to_source(source)
+
+    # Instagram-style modal with SVG aria-label="Close" + TikTok profile extraction.
+    driver.request("/url", {"url": base + "/@nasa/?prompt"})
+    previous = driver.request("/window/handles")
+    assert driver.run("return !document.querySelector('#ig-style-modal').hidden")
+    driver.click_action()
+    until(lambda: driver.run("return document.querySelector('#ig-style-modal').hidden"))
+    assert driver.request("/window/handles") == previous
+    source = driver.view()
+    assert driver.run("return document.querySelector('h1').textContent") == "NASA"
+    assert driver.run("return document.querySelector('.byline').textContent") == "@nasa"
+    assert driver.run("return [...document.querySelectorAll('article p')].map(p => p.textContent)") == [
+        "Making the seemingly impossible, possible."]
+    driver.back_to_source(source)
+
+    # NYT-style free article vs #gateway-content subscription wall.
+    driver.request("/url", {"url": base + "/news-gateway.html"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "article"
+    assert driver.run("return document.querySelector('h1').textContent") == "City opens new footbridge"
+    assert driver.run("return document.querySelector('.byline').textContent") == "By Alex Lin"
+    driver.back_to_source(source)
+    driver.request("/url", {"url": base + "/news-gateway.html?gateway"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+    assert driver.run("return document.querySelector('#view').dataset.reason") == "signin"
+    assert "footbridge" not in driver.run("return document.body.innerText")
+    driver.back_to_source(source)
+    print("PASS: Reddit post, TikTok profile, Instagram SVG-close dismissal, and NYT article/gateway", flush=True)
+
+
 def check_view_layout(driver, base):
     original = driver.request("/window/rect")
     driver.request("/window/rect", {"width": 390, "height": 740})
@@ -294,6 +340,7 @@ def main():
             check_board_and_pin_flow(driver, base)
             check_article_and_session_expiry(driver, base)
             check_prompt_regressions_and_privacy(driver, base)
+            check_main_sites_regressions(driver, base)
             check_view_layout(driver, base)
         finally:
             if driver.session:
