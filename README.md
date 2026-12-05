@@ -70,6 +70,14 @@ For future layouts, first inspect a public page in the browser without signing i
 
 Set `PAPER_WINDOW_HEADED=1` before either test command to open a visible Firefox window instead of headless mode. It still uses a new test profile.
 
+To check the ranked public samples in a visible Firefox window, run:
+
+```sh
+PAPER_WINDOW_HEADED=1 PAPER_WINDOW_LIVE=1 PAPER_WINDOW_ADDON=web-ext-artifacts/paper-window.zip npm test
+```
+
+This separate live audit needs internet access. It reports expected view types, unavailable pages, unexpected results, and browser errors. It does not close access prompts. To retest only specific sites, set `PAPER_WINDOW_SAMPLES` to a comma-separated list of sample names from `tests/live_samples.py`. Review the results; a completed command is not a guarantee of live site support.
+
 Both test commands need Python 3, Firefox, and [geckodriver](https://github.com/mozilla/geckodriver/releases) 0.36 or later. Put `geckodriver` on `PATH` or set `GECKODRIVER` to its path. Set `FIREFOX_BINARY` if geckodriver cannot find Firefox. The tests create a fresh Firefox profile and use the real toolbar button against local fixtures. The first test installs `dist/`; the second installs the ZIP.
 
 Before a demo or release, open the public samples above in a signed-out browser. Check the title, content order, and the **Preview** label where applicable. If a prompt blocks the page, record that result and do not pass the prompt. Record the date, browser version, public URL, and result. Do not save page copies, account data, or screenshots in Git.

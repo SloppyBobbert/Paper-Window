@@ -1,0 +1,99 @@
+"""Read-only public smoke samples. Results can change with the live sites."""
+
+import os
+
+from firefox_test import until
+
+# A sample checks one layout, not every page on its domain.
+SAMPLES = [
+    ("Google Help", "https://support.google.com/websearch/answer/134479?hl=en", "article"),
+    ("YouTube", "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "preview"),
+    ("Facebook", "https://www.facebook.com/NASA/", "unavailable"),
+    ("Instagram", "https://www.instagram.com/nasa/", "unavailable"),
+    ("ChatGPT", "https://chatgpt.com/", "unavailable"),
+    ("X", "https://x.com/NASA", "unavailable"),
+    ("TikTok", "https://www.tiktok.com/@nasa", "article"),
+    ("WhatsApp", "https://www.whatsapp.com/security", "article"),
+    ("Reddit", "https://www.reddit.com/r/IAmA/comments/z1c9z/i_am_barack_obama_president_of_the_united_states/", "article|preview"),
+    ("Bing", "https://www.bing.com/search?q=paper+folding+tutorial", "search"),
+    ("Wikipedia", "https://en.wikipedia.org/wiki/Sundial", "article"),
+    ("Yahoo Japan", "https://www.yahoo.co.jp/", "headlines"),
+    ("Amazon", "https://www.amazon.com/dp/B06XW45PMR", "preview"),
+    ("Yandex", "https://yandex.ru/search/?text=paper+folding+tutorial", "unavailable"),
+    ("Gemini", "https://gemini.google.com/", "unavailable"),
+    ("Yahoo News", "https://www.yahoo.com/news/us/articles/trump-posthumously-pardons-jazz-legend-213032342.html", "article"),
+    ("LinkedIn", "https://www.linkedin.com/company/nasa/", "preview"),
+    ("Microsoft 365", "https://m365.cloud.microsoft/", "article"),
+    ("Baidu Encyclopedia", "https://baike.baidu.com/item/%E6%8A%98%E7%BA%B8", "article|preview"),
+    ("Pinterest", "https://www.pinterest.com/", "unavailable"),
+    ("Naver", "https://search.naver.com/search.naver?query=paper+folding+tutorial", "search"),
+    ("Netflix Tudum", "https://www.netflix.com/tudum/articles/la-bola-negra-awards", "article"),
+    ("Outlook", "https://www.microsoft.com/en-us/microsoft-365/outlook/email-and-calendar-software-microsoft-outlook", "article"),
+    ("Bilibili", "https://www.bilibili.com/en/video/BV1bV1kzeEaF/", "preview"),
+    ("Claude", "https://claude.ai/login", "article"),
+    ("Twitch", "https://www.twitch.tv/twitch/about", "preview"),
+    ("Microsoft Learn", "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/", "article"),
+    ("Temu", "https://www.temu.com/", "unavailable"),
+    ("Dzen", "https://dzen.ru/", "headlines"),
+    ("VK", "https://vk.ru/", "unavailable"),
+    ("Canva", "https://www.canva.com/learn/design-thinking/", "article"),
+    ("Globo", "https://g1.globo.com/meio-ambiente/noticia/2026/12/05/chuva-forte-deve-atingir-sp-e-mg-neste-fim-de-semana-sul-tera-temporais.ghtml", "article"),
+    ("Weather", "https://weather.com/2026/12/03/science/space/voyager-1-nasa-data-glitch-light-day", "article"),
+    ("Yahoo Japan News", "https://news.yahoo.co.jp/pickup/6605107", "preview"),
+    ("GitHub", "https://github.com/react/react/issues/24502", "preview"),
+    ("Samsung Newsroom", "https://news.samsung.com/global/samsung-electronics-launches-newsrooms-in-denmark-and-finland", "article"),
+    ("ESPN", "https://www.espn.com/nba/story/_/id/49577473/2026-nba-season-tournament-cup-format-highlights-updates", "article"),
+    ("Mail News", "https://news.mail.ru/politics/73357836/", "article"),
+    ("Fandom", "https://zelda.fandom.com/wiki/Link", "article|preview"),
+    ("Brave", "https://brave.com/blog/search-api-benchmarks/", "article"),
+    ("New York Times", "https://www.nytimes.com/2023/02/16/technology/bing-chatbot-microsoft-chatgpt.html", "unavailable"),
+    ("DuckDuckGo", "https://duckduckgo.com/?q=paper+folding+tutorial", "search"),
+    ("Zoom", "https://www.zoom.com/en/blog/zoomtopia-2026-wrap-up/", "article"),
+    ("Telegram", "https://t.me/s/telegram", "preview"),
+    ("Apple Newsroom", "https://www.apple.com/newsroom/2026/12/apple-reveals-the-winners-of-the-2026-app-store-awards/", "article"),
+]
+
+
+def check_live_samples(driver):
+    names = os.environ.get('PAPER_WINDOW_SAMPLES')
+    samples = [sample for sample in SAMPLES if not names or sample[0] in names.split(',')]
+    if not samples:
+        raise ValueError('No matching public sample names')
+    driver.request("/timeouts", {"pageLoad": 20000})
+    driver.request("/window/rect", {"width": 1280, "height": 800})
+    for name, url, expected in samples:
+        source = driver.request("/window")
+        try:
+            driver.request('/url', {'url': 'about:blank'})
+            driver.request("/url", {"url": url})
+            host = until(lambda: driver.run("return location.hostname && document.readyState !== 'loading' && location.hostname"))
+            try:
+                until(lambda: driver.run("return document.readyState === 'complete'"))
+            except AssertionError:
+                # Some sites continue loading optional resources after the public content appears.
+                pass
+            driver.view()
+            result = driver.run("""return {
+                kind: document.querySelector('#view').dataset.kind,
+                title: document.querySelector('main h1').textContent,
+                count: document.querySelectorAll('main article p,.results li').length,
+                notice: document.querySelector('main .notice')?.textContent,
+                host: document.querySelector('.source-name')?.textContent
+            }""")
+            if result.get('host') != host:
+                raise AssertionError('Guest View source does not match the active page')
+            matches = result['kind'] in expected.split('|') and (
+                result['kind'] == 'unavailable' or result['count'] > 0)
+            status = 'MATCH' if matches else 'OBSERVED'
+            if matches and result['kind'] == 'unavailable':
+                status = 'UNAVAILABLE'
+            print(status, name, result, flush=True)
+        except Exception as error:
+            print('ERROR', name, str(error)[:160], flush=True)
+        finally:
+            driver.request('/moz/context', {'context': 'content'})
+            for handle in driver.request('/window/handles'):
+                if handle != source:
+                    driver.switch(handle)
+                    driver.request('/window', method='DELETE')
+            driver.switch(source)

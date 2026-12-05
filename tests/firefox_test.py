@@ -624,17 +624,23 @@ def main():
 
         try:
             until(ready)
+            live = os.environ.get("PAPER_WINDOW_LIVE") == "1"
             args = [] if os.environ.get("PAPER_WINDOW_HEADED") == "1" else ["-headless"]
             options: dict[str, str | list[str]] = {"args": args}
             if binary := os.environ.get("FIREFOX_BINARY"):
                 options["binary"] = binary
             session = driver.request("/session", {"capabilities": {"alwaysMatch": {
                 "browserName": "firefox", "moz:firefoxOptions": options,
+                "pageLoadStrategy": "eager" if live else "normal",
             }}})
             driver.session = "/session/" + session["sessionId"]
             mode = "headless" if args else "headed"
             print(f'Firefox {session["capabilities"]["browserVersion"]} ({mode}) — add-on: {addon.name}', flush=True)
             driver.request("/moz/addon/install", {"path": str(addon), "temporary": True})
+            if live:
+                from live_samples import check_live_samples
+                check_live_samples(driver)
+                return
             base = f"http://127.0.0.1:{server.server_port}"
             check_article(driver, base)
             check_restricted_pages(driver, base)

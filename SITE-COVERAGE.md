@@ -2,13 +2,13 @@
 
 This is a rolling compatibility record, not a claim that all pages on a domain work. A **verified** result means a public sample produced an appropriate view. **Blocked** means an access prompt or challenge prevented normal guest reading; refusal is a safe result, not reader support. **Pending** means there is no live result yet.
 
-Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/top-websites/), updated November 1, 2026. Sample audit: December 4, 2026. Rankings change; use the current published list for future audits. Live checks run the built extractor in an isolated browser preview. Local fixture checks run the real Firefox toolbar and packaged extension.
+Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/top-websites/), updated November 1, 2026. Sample audit: December 4, 2026. Rankings change; use the current published list for future audits. Live checks in the ranked table initially ran the built extractor in an isolated browser preview. Local fixture checks use the real Firefox toolbar. On December 4, 2026, Firefox 161.0 passed all fixture tests with the built directory in headless mode and the packaged ZIP in a visible browser window.
 
 ## Ranked domains
 
 | Rank | Domain | Status and sample |
 | --- | --- | --- |
-| 1 | google.com | Blocked: [search](https://www.google.com/search?q=paper+folding+tutorial) returned a browser challenge. |
+| 1 | google.com | Verified in Firefox: [public search help](https://support.google.com/websearch/answer/134479?hl=en), article. [Search results](https://www.google.com/search?q=paper+folding+tutorial) remain blocked by a browser challenge. |
 | 2 | youtube.com | Verified: [video description](https://www.youtube.com/watch?v=aqz-KE-bpKQ) and [channel](https://www.youtube.com/@NASA), metadata only. |
 | 3 | facebook.com | Blocked: [NASA page](https://www.facebook.com/NASA/) showed a sign-in dialog. |
 | 4 | instagram.com | Blocked: [NASA profile](https://www.instagram.com/nasa/) showed a sign-in dialog. |
@@ -27,7 +27,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 17 | linkedin.com | Verified: [company page](https://www.linkedin.com/company/nasa/) after normal dismissal of an optional sign-in prompt. Company information only. |
 | 18 | cloud.microsoft | Verified: [public Microsoft 365 landing information](https://m365.cloud.microsoft/), not an account workspace. |
 | 19 | baidu.com | Blocked: [public search](https://www.baidu.com/s?wd=paper+folding+tutorial) redirected to a security verification page. |
-| 20 | pinterest.com | Blocked: [homepage](https://www.pinterest.com/) showed sign-up. Original board URL is still missing; owned board and pin fixtures are available. |
+| 20 | pinterest.com | Mixed: the [homepage](https://www.pinterest.com/) showed sign-up in the preview browser and a generic welcome article in Firefox. Public boards and pins remain unverified on the live site; owned fixtures are available. |
 | 21 | naver.com | Verified: [public search](https://search.naver.com/search.naver?query=paper+folding+tutorial), readable clipped result title. |
 | 22 | netflix.com | Verified: [Tudum editorial article](https://www.netflix.com/tudum/articles/la-bola-negra-awards). Streaming is outside Guest View. |
 | 23 | live.com | Redirect: [public Outlook product information](https://www.microsoft.com/en-us/microsoft-365/outlook/email-and-calendar-software-microsoft-outlook) produced a reading view. Private email remains untested and is not covered. |
@@ -37,7 +37,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 28 | twitch.tv | Verified: [public About panel](https://www.twitch.tv/twitch/about) after scrolling it into view, text only. |
 | 29 | microsoft.com | Verified: [Microsoft Learn guide](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/), ordered prose, headings and code. |
 | 30 | temu.com | Blocked: the public product link reached a sign-in/register page; a readable product view remains unverified. |
-| 31 | dzen.ru | Verified: [public news portal](https://dzen.ru/), ten headline links. |
+| 31 | dzen.ru | Verified in Firefox: [public news portal](https://dzen.ru/) produced ten headline links after normal page loading. An earlier run returned unavailable. |
 | 32 | vk.ru | Blocked: [signed-out landing page](https://vk.ru/) showed a sign-in requirement. |
 | 33 | canva.com | Verified: [public learning article](https://www.canva.com/learn/design-thinking/), text and headings. |
 | 34 | globo.com | Verified: [public weather news](https://g1.globo.com/meio-ambiente/noticia/2026/12/05/chuva-forte-deve-atingir-sp-e-mg-neste-fim-de-semana-sul-tera-temporais.ghtml), generic reading view. |
@@ -57,6 +57,20 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 48 | zoom.us | Redirect: [public Zoom blog article](https://www.zoom.com/en/blog/zoomtopia-2026-wrap-up/) produced a reading view on zoom.com. Meetings and account data are not covered. |
 | 49 | t.me | Verified: [Telegram News public channel](https://t.me/s/telegram), up to five readable loaded text posts. |
 | 50 | apple.com | Verified: [Apple Newsroom article](https://www.apple.com/newsroom/2026/12/apple-reveals-the-winners-of-the-2026-app-store-awards/), generic reading view. |
+
+## Live Firefox toolbar checks
+
+On December 4, 2026, the temporary ZIP install in a visible Firefox 161.0 window produced these results on public sites, without closing any access prompt:
+
+- Wikipedia article, Google Search Help article, GitHub issue preview, and Microsoft Learn article: passed.
+- Yahoo! JAPAN headlines and Yahoo! JAPAN pickup preview: passed.
+- Canva learning article, Zoom blog article, and Telegram public message preview: passed.
+- Dzen headlines: passed in a later run after normal page loading; earlier runs returned unavailable.
+- Pinterest: generic welcome article in Firefox. This does not verify a public board or pin.
+
+A second ranked audit checked source attribution as well as view type. It confirmed the public samples on Google Help, TikTok (profile text), WhatsApp, Reddit, Wikipedia, Yahoo News, Microsoft 365, Netflix Tudum, Outlook, Claude, Microsoft Learn, Dzen, Canva, Yahoo! JAPAN News, GitHub, Samsung Newsroom, ESPN, Mail News, Brave, and Apple Newsroom.
+
+Facebook, Instagram, ChatGPT, X, Yandex, Gemini, Temu, VK, and the sampled New York Times page returned unavailable. A focused retry confirmed Yahoo! JAPAN, Naver, Globo, Weather, and Telegram with the matching source attribution. YouTube, LinkedIn, Fandom, and Zoom returned unavailable due to prompts on that retry; Zoom had passed an earlier run. Bing, Amazon, Baidu Encyclopedia, Bilibili, Twitch, and DuckDuckGo also returned unavailable. The earlier browser-preview results do not prove live Firefox compatibility for those layouts.
 
 ## Additional verified layouts
 
