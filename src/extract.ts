@@ -93,12 +93,12 @@ export function extract(): GuestView {
   }
 
   function ellipsizedTitle(element: Element): string {
-    const whole = text(element);
+    const whole = onScreen(element) ? text(element) : "";
     if (whole) return whole;
     const style = getComputedStyle(element);
     const node = element.firstChild;
-    // A single visible text node can have a platform ellipsis instead of a complete title.
-    if (!onScreen(element) || style.textOverflow !== "ellipsis" || style.direction !== "ltr" ||
+    // The title box can extend beyond a clipping ancestor; check each visible grapheme instead.
+    if (style.textOverflow !== "ellipsis" || style.direction !== "ltr" ||
         node?.nodeType !== Node.TEXT_NODE || element.childNodes.length !== 1) return "";
     const value = node.nodeValue ?? "";
     const range = document.createRange();
@@ -108,7 +108,8 @@ export function extract(): GuestView {
       range.setStart(node, index);
       range.setEnd(node, index + segment.length);
       const rect = range.getBoundingClientRect();
-      if (!visible(element, rect) || rect.right > limit) break;
+      if (!visible(element, rect) || rect.right > limit ||
+          !element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))) break;
       end = index + segment.length;
     }
     return end ? value.slice(0, end).trimEnd() + (end < value.length ? "…" : "") : "";
@@ -404,7 +405,7 @@ export function extract(): GuestView {
   const bilibiliTitle = /^\/(?:en\/)?video\/BV[a-z0-9]+\/?$/i.test(location.pathname) ? document.querySelector("h1.video-title") : null;
   if (bilibiliTitle) {
     const desc = document.querySelector("#v_desc .desc-info-text");
-    if (scrollLocked || !onScreen(bilibiliTitle) || !onScreen(desc)) return unavailable();
+    if (scrollLocked || !onScreen(desc)) return unavailable();
     const title = ellipsizedTitle(bilibiliTitle);
     const description = text(desc);
     if (!title || !description) return unavailable();

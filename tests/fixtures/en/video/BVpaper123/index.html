@@ -10,9 +10,13 @@
 <div class="cover" hidden>Sign in to continue</div>
 <script>
  if(location.search.includes('gate=1'))document.querySelector('.cover').hidden=false;
- if(location.search.includes('clip=1')) {
+ if(location.search.includes('clip=1') || location.search.includes('parentclip=1')) {
    const h=document.querySelector('h1');h.classList.add('clipped');
    h.textContent='Public title visible followed by HIDDEN_TITLE_MARKER';
+   if(location.search.includes('parentclip=1')) {
+     const wrapper=document.createElement('div');wrapper.style='width:225px;overflow:hidden';
+     h.before(wrapper);wrapper.append(h);h.style.width='600px';
+   }
  }
 </script>
 </html>

@@ -72,16 +72,24 @@ def check_live_samples(driver):
             except AssertionError:
                 # Some sites continue loading optional resources after the public content appears.
                 pass
-            driver.view()
-            result = driver.run("""return {
-                kind: document.querySelector('#view').dataset.kind,
-                title: document.querySelector('main h1').textContent,
-                count: document.querySelectorAll('main article p,.results li').length,
-                notice: document.querySelector('main .notice')?.textContent,
-                host: document.querySelector('.source-name')?.textContent
-            }""")
-            if result.get('host') != host:
-                raise AssertionError('Guest View source does not match the active page')
+            attempt = 0
+            while True:
+                driver.view()
+                result = driver.run("""return {
+                    kind: document.querySelector('#view').dataset.kind,
+                    title: document.querySelector('main h1').textContent,
+                    count: document.querySelectorAll('main article p,.results li').length,
+                    notice: document.querySelector('main .notice')?.textContent,
+                    host: document.querySelector('.source-name')?.textContent
+                }""")
+                if result.get('host') != host:
+                    raise AssertionError('Guest View source does not match the active page')
+                if name != 'DuckDuckGo' or attempt == 3 or result.get('notice') != 'No supported, readable article or post was found on this page.':
+                    break
+                # Search cards can be below a public video carousel. Do not act on prompts.
+                driver.back_to_source(source)
+                driver.run('window.scrollBy(0, Math.round(innerHeight * .8))')
+                attempt += 1
             matches = result['kind'] in expected.split('|') and (
                 result['kind'] == 'unavailable' or result['count'] > 0)
             status = 'MATCH' if matches else 'OBSERVED'

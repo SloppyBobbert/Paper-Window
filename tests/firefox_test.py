@@ -473,14 +473,16 @@ def check_public_media(driver, base):
         assert content() == expected
         driver.back_to_source(source)
 
-    driver.request("/url", {"url": base + "/en/video/BVpaper123/?clip=1"})
-    source = driver.view()
-    title = driver.run("return document.querySelector('h1').textContent")
-    assert title.startswith("Public title") and title.endswith("…")
-    assert "HIDDEN_TITLE_MARKER" not in driver.run("return document.body.innerHTML")
-    driver.back_to_source(source)
+    for mode in ["clip=1", "parentclip=1"]:
+        driver.request("/url", {"url": base + "/en/video/BVpaper123/?" + mode})
+        source = driver.view()
+        title = driver.run("return document.querySelector('h1').textContent")
+        assert title.startswith("Public title") and title.endswith("…")
+        assert "HIDDEN_TITLE_MARKER" not in driver.run("return document.body.innerHTML")
+        assert content() == ["A short craft demonstration."]
+        driver.back_to_source(source)
 
-    for path in ["/paper-stream/about/?gate=1", "/en/video/BVpaper123/?gate=1"]:
+    for path in ["/paper-stream/about/?gate=1", "/en/video/BVpaper123/?gate=1", "/en/video/BVpaper123/?parentclip=1&gate=1"]:
         driver.request("/url", {"url": base + path})
         source = driver.view()
         assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"

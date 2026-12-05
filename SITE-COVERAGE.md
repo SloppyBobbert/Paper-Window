@@ -31,7 +31,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 21 | naver.com | Verified: [public search](https://search.naver.com/search.naver?query=paper+folding+tutorial), readable clipped result title. |
 | 22 | netflix.com | Verified: [Tudum editorial article](https://www.netflix.com/tudum/articles/la-bola-negra-awards). Streaming is outside Guest View. |
 | 23 | live.com | Redirect: [public Outlook product information](https://www.microsoft.com/en-us/microsoft-365/outlook/email-and-calendar-software-microsoft-outlook) produced a reading view. Private email remains untested and is not covered. |
-| 24 | bilibili.com | Verified: [public video](https://www.bilibili.com/en/video/BV1bV1kzeEaF/) after normal dismissal of its optional login prompt, visible description and clipped title only. |
+| 24 | bilibili.com | Verified in Firefox: [public video](https://www.bilibili.com/en/video/BV1bV1kzeEaF/), visible description and truncated title only. |
 | 25 | claude.ai | Verified: [public sign-in/marketing page](https://claude.ai/login), public informational text only. Private chats are not covered. |
 | 26–27 | Adult-category domains | Not tested. |
 | 28 | twitch.tv | Verified: [public About panel](https://www.twitch.tv/twitch/about) after scrolling it into view, text only. |
@@ -53,7 +53,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 44 | brave.com | Verified: [public Brave article](https://brave.com/blog/search-api-benchmarks/), generic reading view. |
 | 45 | Adult-category domain | Not tested. |
 | 46 | nytimes.com | Blocked: sign-in prompt on the [article sample](https://www.nytimes.com/2023/02/16/technology/bing-chatbot-microsoft-chatgpt.html). |
-| 47 | duckduckgo.com | Verified: [search results](https://duckduckgo.com/?q=paper+folding+tutorial) after normal scrolling to visible results. |
+| 47 | duckduckgo.com | Verified in Firefox: [search results](https://duckduckgo.com/?q=paper+folding+tutorial) after normal scrolling to visible results. |
 | 48 | zoom.us | Redirect: [public Zoom blog article](https://www.zoom.com/en/blog/zoomtopia-2026-wrap-up/) produced a reading view on zoom.com. Meetings and account data are not covered. |
 | 49 | t.me | Verified: [Telegram News public channel](https://t.me/s/telegram), up to five readable loaded text posts. |
 | 50 | apple.com | Verified: [Apple Newsroom article](https://www.apple.com/newsroom/2026/12/apple-reveals-the-winners-of-the-2026-app-store-awards/), generic reading view. |
@@ -70,7 +70,7 @@ On December 4, 2026, the temporary ZIP install in a visible Firefox 161.0 window
 
 A second ranked audit checked source attribution as well as view type. It confirmed the public samples on Google Help, TikTok (profile text), WhatsApp, Reddit, Wikipedia, Yahoo News, Microsoft 365, Netflix Tudum, Outlook, Claude, Microsoft Learn, Dzen, Canva, Yahoo! JAPAN News, GitHub, Samsung Newsroom, ESPN, Mail News, Brave, and Apple Newsroom.
 
-Facebook, Instagram, ChatGPT, X, Yandex, Gemini, Temu, VK, and the sampled New York Times page returned unavailable. A focused retry confirmed Yahoo! JAPAN, Naver, Globo, Weather, and Telegram with the matching source attribution. YouTube, LinkedIn, Fandom, and Zoom returned unavailable due to prompts on that retry; Zoom had passed an earlier run. Bing, Amazon, Baidu Encyclopedia, Bilibili, Twitch, and DuckDuckGo also returned unavailable. The earlier browser-preview results do not prove live Firefox compatibility for those layouts.
+Facebook, Instagram, ChatGPT, X, Yandex, Gemini, Temu, VK, and the sampled New York Times page returned unavailable. A focused retry confirmed Yahoo! JAPAN, Naver, Globo, Weather, and Telegram with the matching source attribution. YouTube, LinkedIn, Fandom, and Zoom returned unavailable due to prompts on that retry; Zoom had passed an earlier run. Bing, Amazon, Baidu Encyclopedia, and Twitch also returned unavailable. The earlier browser-preview results do not prove live Firefox compatibility for those layouts. A later Firefox run confirmed Bilibili after a fix for titles that extend outside a clipping ancestor, and DuckDuckGo after normal scrolling to the public result cards. Both directory and visible ZIP fixture suites passed after the fix.
 
 ## Additional verified layouts
 
