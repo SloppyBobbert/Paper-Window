@@ -9,7 +9,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | Rank | Domain | Status and sample |
 | --- | --- | --- |
 | 1 | google.com | Verified in Firefox: [public search help](https://support.google.com/websearch/answer/134479?hl=en), article. [Search results](https://www.google.com/search?q=paper+folding+tutorial) remain blocked by a browser challenge. |
-| 2 | youtube.com | Verified: [video description](https://www.youtube.com/watch?v=aqz-KE-bpKQ) and [channel](https://www.youtube.com/@NASA), metadata only. |
+| 2 | youtube.com | Preview-browser verified: [video description](https://www.youtube.com/watch?v=aqz-KE-bpKQ) and [channel](https://www.youtube.com/@NASA), metadata only. Firefox video sample displayed an access prompt. |
 | 3 | facebook.com | Blocked: [NASA page](https://www.facebook.com/NASA/) showed a sign-in dialog. |
 | 4 | instagram.com | Blocked: [NASA profile](https://www.instagram.com/nasa/) showed a sign-in dialog. |
 | 5 | chatgpt.com | Unavailable: [signed-out landing page](https://chatgpt.com/) offered the chat input, not a public reading page. Public shared pages remain untested. |
@@ -17,14 +17,14 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 7 | tiktok.com | Verified: [public NASA profile](https://www.tiktok.com/@nasa). Video sign-in and age prompts stopped the view. |
 | 8 | whatsapp.com | Verified: [public security page](https://www.whatsapp.com/security), informational text only. Private conversations are not covered. |
 | 9 | reddit.com | Verified: [public text post](https://www.reddit.com/r/IAmA/comments/z1c9z/i_am_barack_obama_president_of_the_united_states/). |
-| 10 | bing.com | Verified: [search results](https://www.bing.com/search?q=paper+folding+tutorial), visible titles and snippets; tracked redirect links are omitted. |
+| 10 | bing.com | Preview-browser verified: [search results](https://www.bing.com/search?q=paper+folding+tutorial), visible titles and snippets. Firefox did not expose the result layout. |
 | 11 | wikipedia.org | Verified: [article](https://en.wikipedia.org/wiki/Sundial), prose and headings. |
 | 12 | yahoo.co.jp | Verified: [public portal](https://www.yahoo.co.jp/), eight readable headlines and direct pickup links. |
-| 13 | amazon.com | Verified: [product page](https://www.amazon.com/dp/B06XW45PMR), visible title, brand and features. Prices, reviews and purchases excluded. |
+| 13 | amazon.com | Preview-browser verified: [product page](https://www.amazon.com/dp/B06XW45PMR), visible title, brand and features. Firefox did not expose the product layout. |
 | 14 | yandex.ru | Blocked: homepage redirected to Dzen; direct public search displayed a CAPTCHA. |
 | 15 | gemini.google.com | Blocked: [signed-out application](https://gemini.google.com/) displayed a prompt and no public reading view. |
 | 16 | yahoo.com | Verified: [news article](https://www.yahoo.com/news/us/articles/trump-posthumously-pardons-jazz-legend-213032342.html), generic reading view. |
-| 17 | linkedin.com | Verified: [company page](https://www.linkedin.com/company/nasa/) after normal dismissal of an optional sign-in prompt. Company information only. |
+| 17 | linkedin.com | Preview-browser verified: [company page](https://www.linkedin.com/company/nasa/) after normal dismissal of an optional prompt. Firefox stopped at an access prompt. |
 | 18 | cloud.microsoft | Verified: [public Microsoft 365 landing information](https://m365.cloud.microsoft/), not an account workspace. |
 | 19 | baidu.com | Blocked: [public search](https://www.baidu.com/s?wd=paper+folding+tutorial) redirected to a security verification page. |
 | 20 | pinterest.com | Mixed: the [homepage](https://www.pinterest.com/) showed sign-up in the preview browser and a generic welcome article in Firefox. Public boards and pins remain unverified on the live site; owned fixtures are available. |
@@ -34,10 +34,10 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 24 | bilibili.com | Verified in Firefox: [public video](https://www.bilibili.com/en/video/BV1bV1kzeEaF/), visible description and truncated title only. |
 | 25 | claude.ai | Verified: [public sign-in/marketing page](https://claude.ai/login), public informational text only. Private chats are not covered. |
 | 26–27 | Adult-category domains | Not tested. |
-| 28 | twitch.tv | Verified: [public About panel](https://www.twitch.tv/twitch/about) after scrolling it into view, text only. |
+| 28 | twitch.tv | Preview-browser verified: [public About panel](https://www.twitch.tv/twitch/about) after scrolling. Firefox displayed general Twitch information rather than the sampled channel panel. |
 | 29 | microsoft.com | Verified: [Microsoft Learn guide](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/), ordered prose, headings and code. |
 | 30 | temu.com | Blocked: the public product link reached a sign-in/register page; a readable product view remains unverified. |
-| 31 | dzen.ru | Verified in Firefox: [public news portal](https://dzen.ru/) produced ten headline links after normal page loading. An earlier run returned unavailable. |
+| 31 | dzen.ru | Mixed: [public news portal](https://dzen.ru/) produced ten headline links in Firefox after normal page loading. Other runs returned unavailable or redirected to sign-in. |
 | 32 | vk.ru | Blocked: [signed-out landing page](https://vk.ru/) showed a sign-in requirement. |
 | 33 | canva.com | Verified: [public learning article](https://www.canva.com/learn/design-thinking/), text and headings. |
 | 34 | globo.com | Verified: [public weather news](https://g1.globo.com/meio-ambiente/noticia/2026/12/05/chuva-forte-deve-atingir-sp-e-mg-neste-fim-de-semana-sul-tera-temporais.ghtml), generic reading view. |
@@ -54,13 +54,13 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 45 | Adult-category domain | Not tested. |
 | 46 | nytimes.com | Blocked: sign-in prompt on the [article sample](https://www.nytimes.com/2023/02/16/technology/bing-chatbot-microsoft-chatgpt.html). |
 | 47 | duckduckgo.com | Verified in Firefox: [search results](https://duckduckgo.com/?q=paper+folding+tutorial) after normal scrolling to visible results. |
-| 48 | zoom.us | Redirect: [public Zoom blog article](https://www.zoom.com/en/blog/zoomtopia-2026-wrap-up/) produced a reading view on zoom.com. Meetings and account data are not covered. |
+| 48 | zoom.us | Mixed redirect: [public Zoom blog article](https://www.zoom.com/en/blog/zoomtopia-2026-wrap-up/) produced a reading view in one Firefox run and an access prompt on retry. Meetings and account data are not covered. |
 | 49 | t.me | Verified: [Telegram News public channel](https://t.me/s/telegram), up to five readable loaded text posts. |
 | 50 | apple.com | Verified: [Apple Newsroom article](https://www.apple.com/newsroom/2026/12/apple-reveals-the-winners-of-the-2026-app-store-awards/), generic reading view. |
 
 ## Live Firefox toolbar checks
 
-On December 4, 2026, the temporary ZIP install in a visible Firefox 161.0 window produced these results on public sites, without closing any access prompt:
+On December 4, 2026, the temporary ZIP install in a visible Firefox 161.0 window confirmed 27 of the 45 non-adult ranked samples with matching source attribution. The other 18 samples did not produce their expected readable view in the source-checked runs. The following results include earlier smoke checks without the source-attribution assertion. No access prompt was closed:
 
 - Wikipedia article, Google Search Help article, GitHub issue preview, and Microsoft Learn article: passed.
 - Yahoo! JAPAN headlines and Yahoo! JAPAN pickup preview: passed.
@@ -84,6 +84,10 @@ The supplementary Firefox 161.0 ZIP audit also produced readable paragraphs on t
 - [Allrecipes pancake recipe](https://www.allrecipes.com/recipe/21014/good-old-fashioned-pancakes/) and [wikiHow paper airplane guide](https://www.wikihow.com/Make-a-Paper-Airplane): generic article text.
 - [Goodreads book page](https://www.goodreads.com/book/show/13496.A_Game_of_Thrones) produced generic article text once and returned unavailable on the retry; no dedicated book preview.
 
-The same audit returned unavailable on Facebook Help, Instagram Help, X Help, Gemini updates, Twitch Blog, Pinterest Newsroom, GitLab Docs, Britannica, GeeksforGeeks, Guardian Science, IMDb, eBay, and Etsy. This is not a claim that those domains never have readable public pages. Both Firefox fixture suites passed after the supplementary adapter changes.
+The same audit returned unavailable on Facebook Help, Instagram Help, X Help, Gemini updates, Twitch Blog, Pinterest Newsroom, GitLab Docs, Britannica, Guardian Science, IMDb, eBay, and Etsy. This is not a claim that those domains never have readable public pages. Both Firefox fixture suites passed after the supplementary adapter changes.
+
+A follow-up Firefox audit confirmed the [NASA Science article](https://science.nasa.gov/blogs/webb/2024/05/30/nasas-james-webb-space-telescope-finds-most-distant-known-galaxy/), [Hacker News discussion](https://news.ycombinator.com/item?id=8863), [Python Discourse topic](https://discuss.python.org/t/add-a-packaging-category/353), and [MDN guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types). The Stack Overflow sample returned unavailable in Firefox.
+
+Public index adapters also passed in Firefox on [NPR Science](https://www.npr.org/sections/science/) and [Ars Technica](https://arstechnica.com/); each produced ten headlines with direct links. A dedicated [GeeksforGeeks tutorial](https://www.geeksforgeeks.org/python/python-programming-language-tutorial/) adapter passed with 21 readable paragraphs. Both full Firefox fixture suites passed after these changes. The public index samples on Al Jazeera, CNN, Reuters, and The Verge displayed prompts. New York Times Science did not expose the expected readable layout. A later Dzen attempt redirected to sign-in; no prompt was bypassed.
 
 For each new case, use an ordinary public visit first. Keep links and content boundaries in this file, not a copy of the live page. Add a synthetic fixture and rerun the Firefox tests against the directory and ZIP. Do not count an access refusal or an untested fixture as a verified live reader.

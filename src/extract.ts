@@ -425,39 +425,43 @@ export function extract(): GuestView {
     }
   }
 
-  const bbc = /^\/news\/?$/.test(location.pathname) ? document.querySelectorAll('#bbc-main a[data-testid="internal-link"]') : [];
-  if (location.pathname === "/" || bbc.length) {
-    const yahoo = location.pathname === "/" ? document.querySelectorAll('main a[href^="https://news.yahoo.co.jp/pickup/"]') : [];
-    const dzen = location.pathname === "/" ? document.querySelectorAll('a[href*="dzen.ru/news/story/"]') : [];
-    const anchors = bbc.length ? bbc : yahoo.length ? yahoo : dzen;
-    if (anchors.length) {
-      if (scrollLocked) return blocked();
-      const seen = new Set<string>();
-      const results = Array.from(anchors).flatMap((anchor) => {
-        const target = link(anchor);
-        if (!target) return [];
-        const valid = bbc.length ? target.origin === location.origin && /^\/news\/articles\/[a-z0-9]+\/?$/i.test(target.pathname) :
-          yahoo.length ? target.hostname === "news.yahoo.co.jp" && /^\/pickup\/\d+\/?$/.test(target.pathname) :
-            target.hostname === "dzen.ru" && /^\/news\/story\/[a-z0-9-]+\/?$/i.test(target.pathname);
-        if (!valid) return [];
-        const href = target.origin + target.pathname;
-        const title = text(bbc.length ? anchor.querySelector('h2[data-testid="card-headline"]') : anchor);
-        if (!title || seen.has(href)) return [];
-        seen.add(href);
-        return [{ title, href }];
-      }).slice(0, 10);
-      if (!results.length) return unavailable();
-      return { kind: "headlines", source: cleanSource, title: bbc.length ? "BBC News headlines" : yahoo.length ? "Yahoo! JAPAN headlines" : "Dzen headlines", results };
-    }
+  const headlineLayouts = [
+    { page: /^\/news\/?$/, selector: '#bbc-main a[data-testid="internal-link"]', heading: 'h2[data-testid="card-headline"]',
+      origin: location.origin, route: /^\/news\/articles\/[a-z0-9]+\/?$/i, title: 'BBC News headlines' },
+    { page: /^\/$/, selector: 'main a[href^="https://news.yahoo.co.jp/pickup/"]', origin: 'https://news.yahoo.co.jp',
+      route: /^\/pickup\/\d+\/?$/, title: 'Yahoo! JAPAN headlines' },
+    { page: /^\/$/, selector: 'a[href*="dzen.ru/news/story/"]', origin: 'https://dzen.ru',
+      route: /^\/news\/story\/[a-z0-9-]+\/?$/i, title: 'Dzen headlines' },
+    { page: /^\/sections\/[a-z0-9_-]+\/?$/i, selector: 'main article.item h2.title a', origin: location.origin,
+      route: /^\/\d{4}\/\d{2}\/\d{2}\/[a-z0-9-]+\/[a-z0-9-]+\/?$/i, title: 'NPR headlines' },
+    { page: /^\/$/, selector: 'main#main article[id^="card-"].type-post h2 a', origin: location.origin,
+      route: /^\/[a-z0-9-]+\/\d{4}\/\d{2}\/[a-z0-9-]+\/?$/i, title: 'Ars Technica headlines' },
+  ];
+  const headlineLayout = headlineLayouts.find((layout) => layout.page.test(location.pathname) && document.querySelector(layout.selector));
+  if (headlineLayout) {
+    if (scrollLocked) return blocked();
+    const seen = new Set<string>();
+    const results = Array.from(document.querySelectorAll(headlineLayout.selector)).flatMap((anchor) => {
+      const target = link(anchor);
+      if (!target || target.origin !== headlineLayout.origin || !headlineLayout.route.test(target.pathname)) return [];
+      const href = target.origin + target.pathname;
+      const title = text(headlineLayout.heading ? anchor.querySelector(headlineLayout.heading) : anchor);
+      if (!title || seen.has(href)) return [];
+      seen.add(href);
+      return [{ title, href }];
+    }).slice(0, 10);
+    if (!results.length) return unavailable();
+    return { kind: 'headlines', source: cleanSource, title: headlineLayout.title, results };
   }
 
   const readme = /^\/[a-z0-9_.-]+\/[a-z0-9_.-]+\/?$/i.test(location.pathname) ? document.querySelector('article.markdown-body.entry-content') : null;
   const pythonDoc = /^\/\d+(?:\.\d+)?\/[a-z0-9_-]+\/[a-z0-9_-]+\.html\/?$/i.test(location.pathname) ? document.querySelector('div.body > section') : null;
   const w3Doc = /^\/[a-z0-9_-]+\/[a-z0-9_-]+\.asp\/?$/i.test(location.pathname) ? document.querySelector('#main.w3-col') : null;
-  const reference = readme ?? pythonDoc ?? w3Doc;
+  const gfgDoc = /^\/[a-z0-9_-]+\/[a-z0-9_-]+\/?$/i.test(location.pathname) ? document.querySelector('.article--viewer .article--viewer_content') : null;
+  const reference = readme ?? pythonDoc ?? w3Doc ?? gfgDoc;
   if (reference) {
     if (scrollLocked) return blocked();
-    const title = text(reference.querySelector('h1'));
+    const title = text(gfgDoc ? gfgDoc.closest('.article--viewer')?.querySelector('h1') ?? null : reference.querySelector('h1'));
     const blocks = populatedSections(readingBlocks(reference, w3Doc ? ':scope > p, :scope > h2, :scope > h3' : 'p, h2, h3, pre'));
     if (!title || !blocks.length) return unavailable();
     return { kind: "article", source: cleanSource, title, blocks,

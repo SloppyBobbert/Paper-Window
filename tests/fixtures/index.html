@@ -22,6 +22,9 @@
   } else if (location.search.includes('portal=dzen')) {
     document.body.style.overflow = 'visible';
     document.body.innerHTML = '<main><a href="https://dzen.ru/news/story/abcd?token=QUERY_SECRET">Public story A</a><a href="https://dzen.ru/news/story/efgh" hidden>HIDDEN_STORY</a><a href="https://dzen.ru/news/story/1234">Public story B</a></main>';
+  } else if (location.search.includes('portal=ars')) {
+    document.body.style.overflow = 'visible';
+    document.body.innerHTML = '<main id="main"><article id="card-1" class="type-post"><h2><a href="/science/2026/12/public-story/?token=QUERY_SECRET">Public magazine story</a></h2><p>SNIPPET_MARKER</p></article><article id="card-2" class="type-post"><h2><a href="/science/2026/12/public-story/">Duplicate</a></h2></article><article id="card-3" class="type-post"><h2><a href="/account/">ACCOUNT_MARKER</a></h2></article></main>';
   } else if (location.search.includes('gate=1')) document.querySelector('dialog').showModal();
 </script>
 </html>

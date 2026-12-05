@@ -55,13 +55,26 @@ SAMPLES = [
 
 
 SUPPLEMENTARY_SAMPLES = [
+    ('NASA Science', 'https://science.nasa.gov/blogs/webb/2024/05/30/nasas-james-webb-space-telescope-finds-most-distant-known-galaxy/', 'article'),
+    ('Hacker News', 'https://news.ycombinator.com/item?id=8863', 'preview'),
+    ('Stack Overflow', 'https://stackoverflow.com/questions/1789945/how-to-check-whether-a-string-contains-a-substring-in-javascript', 'preview'),
+    ('Python Discourse', 'https://discuss.python.org/t/add-a-packaging-category/353', 'preview'),
+    ('MDN', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types', 'article'),
     ('GitHub README', 'https://github.com/psf/requests', 'article'),
     ('Python Docs', 'https://docs.python.org/3/tutorial/introduction.html', 'article'),
     ('W3Schools', 'https://www.w3schools.com/js/js_intro.asp', 'article'),
+    ('GeeksforGeeks', 'https://www.geeksforgeeks.org/python/python-programming-language-tutorial/', 'article'),
     ('BBC News', 'https://www.bbc.com/news', 'headlines'),
     ('Allrecipes', 'https://www.allrecipes.com/recipe/21014/good-old-fashioned-pancakes/', 'article'),
     ('wikiHow', 'https://www.wikihow.com/Make-a-Paper-Airplane', 'article'),
     ('Goodreads', 'https://www.goodreads.com/book/show/13496.A_Game_of_Thrones', 'article'),
+    ('NPR Science', 'https://www.npr.org/sections/science/', 'headlines'),
+    ('Al Jazeera News', 'https://www.aljazeera.com/news/', 'headlines'),
+    ('CNN World', 'https://www.cnn.com/world', 'headlines'),
+    ('Reuters World', 'https://www.reuters.com/world/', 'headlines'),
+    ('The Verge', 'https://www.theverge.com/', 'headlines'),
+    ('Ars Technica', 'https://arstechnica.com/', 'headlines'),
+    ('New York Times Science', 'https://www.nytimes.com/section/science', 'headlines'),
 ]
 
 

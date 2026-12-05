@@ -535,13 +535,18 @@ def check_international_layouts(driver, base):
 
 
 def check_supplementary_layouts(driver, base):
-    driver.request('/url', {'url': base + '/news/'})
-    source = driver.view()
-    assert driver.run("return document.querySelector('#view').dataset.kind") == 'headlines'
-    assert driver.run("return [...document.querySelectorAll('.results h2')].map(e => e.textContent)") == ['Public headline A', 'Public headline B']
-    assert driver.run("return [...document.querySelectorAll('.results a')].map(e => e.href)") == [base + '/news/articles/c1234', base + '/news/articles/c5678']
-    assert 'SNIPPET_MARKER' not in driver.run('return document.body.innerHTML')
-    driver.back_to_source(source)
+    for path, titles, links in [
+        ('/news/', ['Public headline A', 'Public headline B'], ['/news/articles/c1234', '/news/articles/c5678']),
+        ('/sections/science/', ['Public science story'], ['/2026/12/04/nx-s1-123/public-story']),
+        ('/?portal=ars', ['Public magazine story'], ['/science/2026/12/public-story/']),
+    ]:
+        driver.request('/url', {'url': base + path})
+        source = driver.view()
+        assert driver.run("return document.querySelector('#view').dataset.kind") == 'headlines'
+        assert driver.run("return [...document.querySelectorAll('.results h2')].map(e => e.textContent)") == titles
+        assert driver.run("return [...document.querySelectorAll('.results a')].map(e => e.href)") == [base + link for link in links]
+        assert 'SNIPPET_MARKER' not in driver.run('return document.body.innerHTML')
+        driver.back_to_source(source)
 
     driver.request('/url', {'url': base + '/news/?gate=1'})
     source = driver.view()
@@ -552,6 +557,7 @@ def check_supplementary_layouts(driver, base):
         ('/public/project/', 'Workshop package', [['p', 'Install the package.'], ['h2', 'Example'], ['pre', 'print("ready")']]),
         ('/3/tutorial/guide.html/', 'Python workshop', [['p', 'Use a variable.'], ['h2', 'Example'], ['pre', '>>> 2 + 2\n4']]),
         ('/js/js_intro.asp/', 'JavaScript workshop', [['p', 'Use JavaScript to show text.'], ['h2', 'Example'], ['p', 'Use a short program.']]),
+        ('/python/public-guide/', 'Public Python guide', [['p', 'Use a function.'], ['h2', 'Example'], ['pre', 'print("hello")']]),
     ]:
         driver.request('/url', {'url': base + path})
         source = driver.view()
@@ -559,7 +565,7 @@ def check_supplementary_layouts(driver, base):
         assert driver.run("return document.querySelector('h1').textContent") == title
         assert driver.run("return [...document.querySelectorAll('main article > *')].map(e => [e.localName,e.textContent])") == blocks
         driver.back_to_source(source)
-    print('PASS: BBC public headlines, README, Python code and W3Schools prose boundaries', flush=True)
+    print('PASS: BBC, NPR, Ars headlines and documentation prose/code boundaries', flush=True)
 
 
 def check_access_clipping_and_privacy(driver, base):
