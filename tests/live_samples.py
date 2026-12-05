@@ -1,6 +1,7 @@
 """Read-only public smoke samples. Results can change with the live sites."""
 
 import os
+import re
 
 from firefox_test import until
 
@@ -157,7 +158,7 @@ def check_live_samples(driver):
         try:
             driver.request('/url', {'url': 'about:blank'})
             driver.request("/url", {"url": url})
-            host = until(lambda: driver.run("return location.hostname && document.readyState !== 'loading' && location.hostname"))
+            until(lambda: driver.run("return location.hostname && document.readyState !== 'loading'"))
             try:
                 until(lambda: driver.run("return document.readyState === 'complete'"))
             except AssertionError:
@@ -165,15 +166,24 @@ def check_live_samples(driver):
                 pass
             attempt = 0
             while True:
+                active = driver.run('return {origin:location.origin,host:location.hostname,path:location.pathname}')
                 driver.view()
-                result = driver.run("""return {
+                result = driver.run("""const source=document.querySelector('main footer a');
+                return {
                     kind: document.querySelector('#view').dataset.kind,
                     title: document.querySelector('main h1').textContent,
                     count: document.querySelectorAll('main article p,.results li').length,
+                    code: document.querySelectorAll('main article pre').length,
+                    headings: document.querySelectorAll('main article h2,main article h3').length,
                     notice: document.querySelector('main .notice')?.textContent,
-                    host: document.querySelector('.source-name')?.textContent
+                    host: document.querySelector('.source-name')?.textContent,
+                    sourceOrigin: source?.origin,
+                    sourcePath: source?.pathname
                 }""")
-                if result.get('host') != host:
+                expected_paths = {'/'} if result['kind'] == 'search' else {active['path']}
+                if product := re.search(r'(?:^|/)dp/([a-z0-9]{10})(?:/|$)', active['path'], re.I):
+                    expected_paths.add('/dp/' + product[1].upper())
+                if result.get('host') != active['host'] or result.pop('sourceOrigin', None) != active['origin'] or result.pop('sourcePath', None) not in expected_paths:
                     raise AssertionError('Guest View source does not match the active page')
                 if name != 'DuckDuckGo' or attempt == 3 or result.get('notice') != 'No supported, readable article or post was found on this page.':
                     break
@@ -182,7 +192,7 @@ def check_live_samples(driver):
                 driver.run('window.scrollBy(0, Math.round(innerHeight * .8))')
                 attempt += 1
             matches = result['kind'] in expected.split('|') and (
-                result['kind'] == 'unavailable' or result['count'] > 0)
+                result['kind'] == 'unavailable' or result['count'] + result['code'] > 0)
             status = 'MATCH' if matches else 'OBSERVED'
             if matches and result['kind'] == 'unavailable':
                 status = 'UNAVAILABLE'
