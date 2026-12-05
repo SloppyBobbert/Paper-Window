@@ -104,6 +104,16 @@ EXPANDED_RANK_SAMPLES = [
 
 
 SUPPLEMENTARY_SAMPLES = [
+    ('Spotify Help', 'https://support.spotify.com/us/article/what-is-spotify/', 'article'),
+    ('Disney Plus Help', 'https://help.disneyplus.com/', 'article'),
+    ('eBay Seller Center', 'https://www.ebay.com/sellercenter/', 'article'),
+    ('Roblox Privacy', 'https://www.roblox.com/info/privacy', 'article'),
+    ('Walmart Corporate', 'https://corporate.walmart.com/about', 'article'),
+    ('Etsy Help', 'https://help.etsy.com/hc/en-us/articles/115015672808-How-to-Open-an-Etsy-Shop', 'article'),
+    ('IMDb Conditions', 'https://www.imdb.com/conditions', 'article'),
+    ('YouTube About', 'https://www.youtube.com/intl/en/about/', 'article'),
+    ('LinkedIn Help', 'https://www.linkedin.com/help/linkedin', 'article'),
+    ('Prime Video Help', 'https://www.primevideo.com/help', 'article'),
     ('Spotify Company', 'https://newsroom.spotify.com/company-info/', 'article'),
     ('DeepSeek Docs', 'https://api-docs.deepseek.com/', 'article'),
     ('Docomo Support', 'https://www.docomo.ne.jp/english/support/', 'article'),

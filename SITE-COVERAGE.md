@@ -9,7 +9,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | Rank | Domain | Status and sample |
 | --- | --- | --- |
 | 1 | google.com | Verified in Firefox: [public search help](https://support.google.com/websearch/answer/134479?hl=en), article. [Search results](https://www.google.com/search?q=paper+folding+tutorial) remain blocked by a browser challenge. |
-| 2 | youtube.com | Preview-browser verified: [video description](https://www.youtube.com/watch?v=aqz-KE-bpKQ) and [channel](https://www.youtube.com/@NASA), metadata only. Firefox video sample displayed an access prompt. |
+| 2 | youtube.com | Verified in Firefox: [About YouTube](https://www.youtube.com/intl/en/about/) redirected to about.youtube and produced a public reading view. Video and channel metadata were preview-browser verified; Firefox video sample displayed an access prompt. |
 | 3 | facebook.com | Blocked: [NASA page](https://www.facebook.com/NASA/) showed a sign-in dialog. |
 | 4 | instagram.com | Blocked: [NASA profile](https://www.instagram.com/nasa/) showed a sign-in dialog. |
 | 5 | chatgpt.com | Unavailable: [signed-out landing page](https://chatgpt.com/) offered the chat input, not a public reading page. Public shared pages remain untested. |
@@ -24,7 +24,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 14 | yandex.ru | Blocked: homepage redirected to Dzen; direct public search displayed a CAPTCHA. |
 | 15 | gemini.google.com | Blocked: [signed-out application](https://gemini.google.com/) displayed a prompt and no public reading view. |
 | 16 | yahoo.com | Verified: [news article](https://www.yahoo.com/news/us/articles/trump-posthumously-pardons-jazz-legend-213032342.html), generic reading view. |
-| 17 | linkedin.com | Preview-browser verified: [company page](https://www.linkedin.com/company/nasa/) after normal dismissal of an optional prompt. Firefox stopped at an access prompt. |
+| 17 | linkedin.com | Verified in Firefox: [public Help](https://www.linkedin.com/help/linkedin), six readable paragraphs. The company page was preview-browser verified; Firefox company sample stopped at an access prompt. |
 | 18 | cloud.microsoft | Verified: [public Microsoft 365 landing information](https://m365.cloud.microsoft/), not an account workspace. |
 | 19 | baidu.com | Blocked: [public search](https://www.baidu.com/s?wd=paper+folding+tutorial) redirected to a security verification page. |
 | 20 | pinterest.com | Verified in Firefox: [public Help](https://help.pinterest.com/en/article/boards) and [public Guide](https://guide.pinterest.com/design/math-symbol-font/) articles. The homepage is mixed; live boards and pins remain unverified, with owned fixtures only. |
@@ -65,11 +65,11 @@ Source: [Similarweb worldwide top 100, October 2026](https://www.similarweb.com/
 | Rank | Domain | Status and sample |
 | --- | --- | --- |
 | 51 | discord.com | Verified in Firefox: [Safety Center](https://discord.com/safety), public information only. |
-| 52 | ebay.com | Blocked: public search reached a browser challenge in Firefox. |
+| 52 | ebay.com | Verified in Firefox: [public Seller Center news](https://www.ebay.com/sellercenter/), nine readable paragraphs. Product search reached a browser challenge. |
 | 53 | amazon.in | Verified in Firefox: [public product](https://www.amazon.in/dp/B06XW45PMR), title and five readable specification rows. |
 | 54 | Adult-category domain | Not tested. |
 | 55 | threads.com | Blocked: [public NASA profile](https://www.threads.com/@nasa) displayed a prompt. |
-| 56 | spotify.com | Unavailable: [public safety/privacy page](https://www.spotify.com/us/safetyandprivacy/) did not produce a reading view in Firefox. |
+| 56 | spotify.com | Verified in Firefox: [What is Spotify?](https://support.spotify.com/us/article/what-is-spotify/), eight readable paragraphs. The public safety/privacy sample returned unavailable. |
 | 57 | imdb.com | Unavailable: [public film sample](https://www.imdb.com/title/tt0111161/) in Firefox. |
 | 58 | ozon.ru | Unavailable: public origami search in Firefox. |
 | 59 | walmart.com | Blocked: public product search displayed a prompt. |
@@ -156,5 +156,7 @@ The Firefox reference audit and subsequent dedicated layout changes confirmed [M
 The alternate ranked-page audit returned unavailable on the YouTube video/channel, Bing search, Amazon product, LinkedIn company, Twitch About, and Fandom wiki samples. A YouTube channel preview occurred during a diagnostic visit but did not repeat in the source-checked run. Pinterest Help and Guide passed in Firefox after dedicated text-layout changes; this does not verify live boards or pins. Both full fixture suites passed.
 
 The current package also completed the 38 supplementary live sample checks using source origin and sanitized path assertions. It produced 22 expected readable views and 15 unavailable results. The remaining Mozilla Support sample was separately verified as a browser-restricted refusal, not a compatibility match. The live README checks measured four code blocks on GitHub, 42 on Python Docs, four on PyPI, and one on npm.
+
+A further ten-sample Firefox audit confirmed public YouTube About, LinkedIn Help, eBay Seller Center news, and Spotify Help reading views. The Disney Plus Help, Walmart corporate page, IMDb Conditions and Prime Video Help samples returned unavailable. Roblox Privacy and Etsy Help displayed blocking prompts. Account, marketplace, and streaming functions remain outside Guest View.
 
 For each new case, use an ordinary public visit first. Keep links and content boundaries in this file, not a copy of the live page. Add a synthetic fixture and rerun the Firefox tests against the directory and ZIP. Do not count an access refusal or an untested fixture as a verified live reader.
