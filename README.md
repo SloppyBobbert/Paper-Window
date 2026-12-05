@@ -2,9 +2,11 @@
 
 A minimal Firefox extension for logged-out visitors interrupted by promotional signup prompts on public pages like Pinterest, Instagram, Reddit, TikTok, and news articles.
 
-[![Guest View of a public Pinterest pin showing the image, caption, and outbound source link](media/paper-window-demo-poster.png)](media/paper-window-demo.mp4?raw=1)
+**[Download latest release](https://github.com/SloppyBobbert/Paper-Window/releases/latest)** · **[Wiki](https://github.com/SloppyBobbert/Paper-Window/wiki)** · **[Supported Sites](https://github.com/SloppyBobbert/Paper-Window/wiki/Supported-Sites)**
 
-[Watch the MP4 demonstration](media/paper-window-demo.mp4?raw=1) (recorded in an automated Firefox test profile across Instagram, Pinterest, and Reddit)
+https://github.com/user-attachments/assets/fded5891-6214-46ca-8d01-12592b07f9a1
+
+*Recorded in desktop Firefox 161.0 across Instagram, Pinterest, and Reddit.*
 
 ## What it does
 
@@ -14,19 +16,38 @@ Click the **Paper Window** toolbar button on an interrupted page:
 2. **Opens Guest View for already-rendered public content** — if there is no guest control, Paper Window reads only the public content already rendered in the DOM and opens it in an isolated, one-use extension tab. The original page is never modified.
 3. **Stops at login and paywalls** — if a site requires sign-in, age verification, or a paid subscription, Paper Window does not bypass authentication or scrape hidden APIs. It shows a **Sign-in required** view with a link back to the page.
 
-## Load in Firefox
+## Download and install
 
 Requires desktop **Firefox 142+**.
+
+### Quick install (prebuilt)
+
+Download `paper-window-0.1.0.xpi` (or `paper-window-0.1.0.zip`) from **[Releases](https://github.com/SloppyBobbert/Paper-Window/releases/latest)** (also mirrored in [release/](release/)).
+
+- **Standard Firefox (Temporary Add-on):**
+  1. Open `about:debugging#/runtime/this-firefox`.
+  2. Click **Load Temporary Add-on…**.
+  3. Select the downloaded `paper-window-0.1.0.xpi` or `paper-window-0.1.0.zip`.
+- **Firefox Developer Edition / Nightly (persistent install):** Set `xpinstall.signatures.required` to `false` in `about:config`, then install `paper-window-0.1.0.xpi` via `about:addons` → gear icon → **Install Add-on From File…**.
+
+### Build from source
 
 ```bash
 npm ci
 npm run release
 ```
 
-1. Open `about:debugging#/runtime/this-firefox` in Firefox.
-2. Click **Load Temporary Add-on…**.
-3. Select `web-ext-artifacts/paper-window.zip` (or `dist/manifest.json` during development).
-4. Click the **Paper Window** icon in the toolbar on an interrupted public page.
+Load `web-ext-artifacts/paper-window.zip` (or `dist/manifest.json` during development) via `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…**, then pin **Paper Window** to your toolbar and click it on an interrupted public page.
+
+## Documentation
+
+Full guides live in the **[Paper Window Wiki](https://github.com/SloppyBobbert/Paper-Window/wiki)**:
+
+- **[Installation](https://github.com/SloppyBobbert/Paper-Window/wiki/Installation)** — Release download, SHA-256 verification, and Developer Edition setup
+- **[Supported Sites](https://github.com/SloppyBobbert/Paper-Window/wiki/Supported-Sites)** — Verified live behavior on Pinterest, Instagram, Reddit, TikTok, and news articles
+- **[How It Works](https://github.com/SloppyBobbert/Paper-Window/wiki/How-It-Works)** — DOM prompt dismissal, visibility filtering, and Guest View isolation
+- **[Privacy and Security](https://github.com/SloppyBobbert/Paper-Window/wiki/Privacy-and-Security)** — Permissions, extension CSP, and URL sanitization
+- **[Development and Testing](https://github.com/SloppyBobbert/Paper-Window/wiki/Development-and-Testing)** — Build scripts and Firefox regression suite
 
 ## Live site behavior and limitations
 
