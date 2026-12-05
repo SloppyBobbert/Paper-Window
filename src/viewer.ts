@@ -37,7 +37,7 @@ function render(data: GuestView) {
   view.replaceChildren();
   view.dataset.kind = data.kind;
   const source = webUrl(data.source);
-  const kindLabels = { article: "Reading view", preview: "Preview", search: "Search results", board: "Image board", pin: "Image post", unavailable: "Unavailable" };
+  const kindLabels = { article: "Reading view", preview: "Preview", search: "Search results", headlines: "Headlines", board: "Image board", pin: "Image post", unavailable: "Unavailable" };
   const header = add("header", "");
   header.className = "view-header";
   const meta = add("div", "", header);
@@ -61,8 +61,10 @@ function render(data: GuestView) {
     } else {
       for (const paragraph of data.paragraphs) add("p", paragraph, article);
     }
-  } else if (data.kind === "search") {
-    add("p", "Up to ten readable results. Only direct links without query parameters are included. Return to the original tab for the full search.").className = "notice";
+  } else if (data.kind === "search" || data.kind === "headlines") {
+    const explanation = data.kind === "search" ? "Up to ten readable results. Only direct links without query parameters are included. Return to the original tab for the full search." :
+      "Up to ten readable public headlines. Open the original page for more stories.";
+    add("p", explanation).className = "notice";
     const list = add("ol", "");
     list.className = "results";
     for (const result of data.results) {

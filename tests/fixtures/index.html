@@ -15,5 +15,13 @@
   <article data-testid="result" data-nrn="result" style="margin-top: 200vh"><h2><a data-testid="result-title-a" href="https://example.org/offscreen">HIDDEN_OFFSCREEN_RESULT</a></h2></article>
 </main>
 <dialog><h2>Sign in to continue</h2></dialog>
-<script>if (location.search.includes('gate=1')) document.querySelector('dialog').showModal();</script>
+<script>
+  if (location.search.includes('portal=yahoo')) {
+    document.body.style.overflow = 'visible';
+    document.body.innerHTML = '<main><a href="https://news.yahoo.co.jp/pickup/42?token=QUERY_SECRET">Public headline A</a><a href="https://news.yahoo.co.jp/pickup/42">Duplicate</a><a href="https://news.yahoo.co.jp/pickup/43">Public headline B</a></main>';
+  } else if (location.search.includes('portal=dzen')) {
+    document.body.style.overflow = 'visible';
+    document.body.innerHTML = '<main><a href="https://dzen.ru/news/story/abcd?token=QUERY_SECRET">Public story A</a><a href="https://dzen.ru/news/story/efgh" hidden>HIDDEN_STORY</a><a href="https://dzen.ru/news/story/1234">Public story B</a></main>';
+  } else if (location.search.includes('gate=1')) document.querySelector('dialog').showModal();
+</script>
 </html>

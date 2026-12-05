@@ -234,7 +234,9 @@ export function extract(): GuestView {
     }
   }
 
-  const main = document.querySelector('main, [role="main"]');
+  const mains = Array.from(document.querySelectorAll('main, [role="main"]'));
+  const main = mains.find((node) => node.querySelector("h1") && node.querySelector("p")) ??
+    mains.find((node) => node.querySelector("p")) ?? mains[0] ?? null;
   const article = Array.from((main ?? document).querySelectorAll("article"))
     .find((node) => node.querySelector("h1") && node.querySelector("p")) ?? main;
   const preview = article?.querySelector('[aria-label="Article preview" i]');
@@ -410,20 +412,77 @@ export function extract(): GuestView {
       blocks: [{ tag: "p", text: description }], summary: "This view shows visible video information. Open the original page to watch or read more." };
   }
 
+  if (/^\/pickup\/\d+\/?$/.test(location.pathname)) {
+    const news = document.querySelector("article .highLightSearchTarget");
+    if (news) {
+      if (scrollLocked) return blocked();
+      const title = text(document.querySelector("article h1"));
+      const excerpt = text(news);
+      if (!title || !excerpt) return unavailable();
+      return { kind: "preview", source: cleanSource, title, blocks: [{ tag: "p", text: excerpt }],
+        summary: "This page displays an excerpt. Open the original page to read the full article if it is available." };
+    }
+  }
+
+  if (location.pathname === "/") {
+    const yahoo = document.querySelectorAll('main a[href^="https://news.yahoo.co.jp/pickup/"]');
+    const dzen = document.querySelectorAll('a[href*="dzen.ru/news/story/"]');
+    const anchors = yahoo.length ? yahoo : dzen;
+    if (anchors.length) {
+      if (scrollLocked) return blocked();
+      const seen = new Set<string>();
+      const results = Array.from(anchors).flatMap((anchor) => {
+        const target = link(anchor);
+        if (!target || (yahoo.length ? target.hostname !== "news.yahoo.co.jp" || !/^\/pickup\/\d+\/?$/.test(target.pathname) :
+            target.hostname !== "dzen.ru" || !/^\/news\/story\/[a-z0-9-]+\/?$/i.test(target.pathname))) return [];
+        const href = target.origin + target.pathname;
+        const title = text(anchor);
+        if (!title || seen.has(href)) return [];
+        seen.add(href);
+        return [{ title, href }];
+      }).slice(0, 10);
+      if (!results.length) return unavailable();
+      return { kind: "headlines", source: cleanSource, title: yahoo.length ? "Yahoo! JAPAN headlines" : "Dzen headlines", results };
+    }
+  }
+
+  if (/^\/learn\/[^/]+\/?$/.test(location.pathname)) {
+    const headings = Array.from(document.querySelectorAll("h1")).filter(onScreen);
+    if (headings.length === 1 && !scrollLocked) {
+      let root: Element | null = headings[0].parentElement;
+      while (root && root !== document.body && (root.querySelectorAll("p").length < 3 || !root.querySelector("h2"))) root = root.parentElement;
+      if (root && root !== document.body) {
+        // Narrow the heading's container to the main prose when it has a distinct body subtree.
+        for (;;) {
+          const count: number = root.querySelectorAll("p").length;
+          const child: Element | undefined = Array.from(root.children).find((node) => node.querySelectorAll("p").length >= count * 0.8 && node.querySelector("h2"));
+          if (!child) break;
+          root = child;
+        }
+        const title = text(headings[0]);
+        const blocks = populatedSections(readingBlocks(root, "p, h2, h3, pre"));
+        if (title && blocks.some((block) => block.tag === "p")) return { kind: "article", source, title, blocks,
+          summary: "This view shows the readable article body. Open the original page for illustrations and more." };
+      }
+    }
+  }
+
   const bingResults = /^\/search\/?$/.test(location.pathname) ? document.querySelector("#b_results") : null;
   const duckResults = location.pathname === "/" ? document.querySelector('article[data-testid="result"][data-nrn="result"]') : null;
-  if (bingResults || duckResults) {
+  const naverResults = /^\/search\.naver\/?$/.test(location.pathname) ? document.querySelector(".main-info a.title-link") : null;
+  if (bingResults || duckResults || naverResults) {
     if (scrollLocked && !duckResults) return blocked();
     // DuckDuckGo locks body scrolling. In that layout, copy only results on the actual screen.
     const exposed = (node: Element | null) => {
       return scrollLocked ? onScreen(node) : !!node && visible(node);
     };
-    const rows = bingResults ? bingResults.querySelectorAll("li.b_algo") :
+    const rows = bingResults ? bingResults.querySelectorAll("li.b_algo") : naverResults ? document.querySelectorAll(".main-info a.title-link") :
       document.querySelectorAll('article[data-testid="result"][data-nrn="result"]');
     const results = Array.from(rows).flatMap((row) => {
-      const anchor = row.querySelector(bingResults ? "h2 a" : 'a[data-testid="result-title-a"]');
+      const anchor = naverResults ? row : row.querySelector(bingResults ? "h2 a" : 'a[data-testid="result-title-a"]');
       if (!exposed(anchor)) return [];
-      const title = text(anchor);
+      const clipped = naverResults ? anchor?.querySelector(".title-text") : null;
+      const title = text(anchor) || (clipped ? ellipsizedTitle(clipped) : "");
       if (!title) return [];
       const snippetNode = row.querySelector(bingResults ? ".b_caption p" : '[data-result="snippet"]');
       const snippet = exposed(snippetNode) ? text(snippetNode) || undefined : undefined;
@@ -432,7 +491,7 @@ export function extract(): GuestView {
       return [{ title, snippet, href }];
     }).slice(0, 10);
     if (!results.length) return unavailable();
-    return { kind: "search", source: location.origin + "/", title: bingResults ? "Bing search results" : "DuckDuckGo search results", results };
+    return { kind: "search", source: location.origin + "/", title: bingResults ? "Bing search results" : naverResults ? "Naver search results" : "DuckDuckGo search results", results };
   }
 
   if (watch) {

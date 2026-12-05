@@ -489,6 +489,49 @@ def check_public_media(driver, base):
     print("PASS: public media previews, message limit, clipped title and non-modal overlay exclusions", flush=True)
 
 
+def check_international_layouts(driver, base):
+    def content():
+        return driver.run("return [...document.querySelectorAll('main article > *')].map(e => [e.localName,e.textContent])")
+
+    for portal, links, titles in [
+        ("yahoo", ["https://news.yahoo.co.jp/pickup/42", "https://news.yahoo.co.jp/pickup/43"], ["Public headline A", "Public headline B"]),
+        ("dzen", ["https://dzen.ru/news/story/abcd", "https://dzen.ru/news/story/1234"], ["Public story A", "Public story B"]),
+    ]:
+        driver.request("/url", {"url": base + "/?portal=" + portal})
+        source = driver.view()
+        assert driver.run("return document.querySelector('#view').dataset.kind") == "headlines"
+        assert driver.run("return [...document.querySelectorAll('.results h2')].map(e => e.textContent)") == titles
+        assert driver.run("return [...document.querySelectorAll('.results a')].map(a => a.href)") == links
+        assert "QUERY_SECRET" not in driver.run("return document.body.innerHTML")
+        driver.back_to_source(source)
+
+    driver.request("/url", {"url": base + "/pickup/42/"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
+    assert content() == [["p", "ここに表示された抜粋です。"]]
+    driver.back_to_source(source)
+
+    driver.request("/url", {"url": base + "/search.naver/?query=QUERY_SECRET"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "search"
+    title = driver.run("return document.querySelector('.results h2').textContent")
+    assert title.startswith("Visible guide") and title.endswith("…")
+    assert "HIDDEN_TITLE" not in driver.run("return document.body.innerHTML")
+    driver.back_to_source(source)
+
+    driver.request("/url", {"url": base + "/learn/design-thinking/"})
+    source = driver.view()
+    assert content() == [["p", "Fold the paper."], ["h2", "Next steps"], ["p", "Make a crease."], ["p", "Open the fold."]]
+    driver.back_to_source(source)
+
+    driver.request("/url", {"url": base + "/zoom-layout.html"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('h1').textContent") == "Public newsroom update"
+    assert content() == [["p", "Our event ended Friday."], ["p", "Read the public report."]]
+    driver.back_to_source(source)
+    print("PASS: international headlines, excerpt, clipped search title, learning article and multiple main regions", flush=True)
+
+
 def check_access_clipping_and_privacy(driver, base):
     sensitive = "&token=TOKEN_SECRET&password=PASSWORD_SECRET&email=EMAIL_SECRET&redirect=REDIRECT_SECRET#FRAGMENT_SECRET"
     cases = [(mode, True) for mode in ["public", "signin", "subscribe", "clipped"]]
@@ -581,14 +624,16 @@ def main():
 
         try:
             until(ready)
-            options: dict[str, str | list[str]] = {"args": ["-headless"]}
+            args = [] if os.environ.get("PAPER_WINDOW_HEADED") == "1" else ["-headless"]
+            options: dict[str, str | list[str]] = {"args": args}
             if binary := os.environ.get("FIREFOX_BINARY"):
                 options["binary"] = binary
             session = driver.request("/session", {"capabilities": {"alwaysMatch": {
                 "browserName": "firefox", "moz:firefoxOptions": options,
             }}})
             driver.session = "/session/" + session["sessionId"]
-            print(f'Firefox {session["capabilities"]["browserVersion"]} — add-on: {addon.name}', flush=True)
+            mode = "headless" if args else "headed"
+            print(f'Firefox {session["capabilities"]["browserVersion"]} ({mode}) — add-on: {addon.name}', flush=True)
             driver.request("/moz/addon/install", {"path": str(addon), "temporary": True})
             base = f"http://127.0.0.1:{server.server_port}"
             check_article(driver, base)
@@ -602,6 +647,7 @@ def main():
             check_search_results(driver, base)
             check_product_company_and_learn(driver, base)
             check_public_media(driver, base)
+            check_international_layouts(driver, base)
             check_access_clipping_and_privacy(driver, base)
             check_view_layout(driver, base)
         finally:

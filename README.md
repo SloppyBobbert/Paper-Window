@@ -37,7 +37,8 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory tests/fixtures
 
 See the [ranked public site coverage record](SITE-COVERAGE.md) for verified samples, blocked pages, and sites not yet tested.
 
-- **Bing and DuckDuckGo:** Search results show up to ten readable titles and snippets as a local list. Direct external links without query parameters are included; tracking links are omitted. On DuckDuckGo, scroll to the regular results before opening Guest View. Search terms are not kept in the source link.
+- **Bing, DuckDuckGo, and Naver:** Search results show up to ten readable titles and available snippets as a local list. Direct external links without query parameters are included; tracking links are omitted. On DuckDuckGo, scroll to the regular results before opening Guest View. Search terms are not kept in the source link.
+- **Yahoo! JAPAN and Dzen:** Public portal pages can show up to ten readable headline links. The Yahoo! JAPAN pickup pages show their available excerpt as a **Preview**.
 - **Amazon:** A public [product page](https://www.amazon.com/dp/B06XW45PMR) can show its name, brand, and visible features. Prices, purchases, and reviews are excluded.
 - **LinkedIn:** A public [company page](https://www.linkedin.com/company/nasa/) can show its about section and public company details. People, jobs, and activity are excluded.
 - **TikTok:** A public profile can show its name, handle, and bio. A video page can show its caption if the visitor can already see it. Guest View does not play video or get past age and sign-in prompts.
@@ -66,6 +67,8 @@ PAPER_WINDOW_ADDON=web-ext-artifacts/paper-window.zip npm test
 ```
 
 For future layouts, first inspect a public page in the browser without signing in or dismissing access gates. Record the public URL, visible reading boundaries, and exclusions, then add a synthetic local fixture and real-toolbar assertions for reading order, visibility, and access prompts. Public browser observations establish what a live layout exposes; fixture verification establishes real toolbar/extension behavior on that synthetic layout, not continued live-site compatibility. Do not infer live support from a passing fixture alone.
+
+Set `PAPER_WINDOW_HEADED=1` before either test command to open a visible Firefox window instead of headless mode. It still uses a new test profile.
 
 Both test commands need Python 3, Firefox, and [geckodriver](https://github.com/mozilla/geckodriver/releases) 0.36 or later. Put `geckodriver` on `PATH` or set `GECKODRIVER` to its path. Set `FIREFOX_BINARY` if geckodriver cannot find Firefox. The tests create a fresh Firefox profile and use the real toolbar button against local fixtures. The first test installs `dist/`; the second installs the ZIP.
 

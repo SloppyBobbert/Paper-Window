@@ -15,46 +15,46 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 5 | chatgpt.com | Unavailable: [signed-out landing page](https://chatgpt.com/) offered the chat input, not a public reading page. Public shared pages remain untested. |
 | 6 | x.com | Blocked: [NASA profile](https://x.com/NASA) required sign-in for the full profile. |
 | 7 | tiktok.com | Verified: [public NASA profile](https://www.tiktok.com/@nasa). Video sign-in and age prompts stopped the view. |
-| 8 | whatsapp.com | Pending: public information only; private conversations are not covered. |
+| 8 | whatsapp.com | Verified: [public security page](https://www.whatsapp.com/security), informational text only. Private conversations are not covered. |
 | 9 | reddit.com | Verified: [public text post](https://www.reddit.com/r/IAmA/comments/z1c9z/i_am_barack_obama_president_of_the_united_states/). |
 | 10 | bing.com | Verified: [search results](https://www.bing.com/search?q=paper+folding+tutorial), visible titles and snippets; tracked redirect links are omitted. |
 | 11 | wikipedia.org | Verified: [article](https://en.wikipedia.org/wiki/Sundial), prose and headings. |
-| 12 | yahoo.co.jp | Pending. |
+| 12 | yahoo.co.jp | Verified: [public portal](https://www.yahoo.co.jp/), eight readable headlines and direct pickup links. |
 | 13 | amazon.com | Verified: [product page](https://www.amazon.com/dp/B06XW45PMR), visible title, brand and features. Prices, reviews and purchases excluded. |
-| 14 | yandex.ru | Pending. |
-| 15 | gemini.google.com | Pending: public information only. |
+| 14 | yandex.ru | Blocked: homepage redirected to Dzen; direct public search displayed a CAPTCHA. |
+| 15 | gemini.google.com | Blocked: [signed-out application](https://gemini.google.com/) displayed a prompt and no public reading view. |
 | 16 | yahoo.com | Verified: [news article](https://www.yahoo.com/news/us/articles/trump-posthumously-pardons-jazz-legend-213032342.html), generic reading view. |
 | 17 | linkedin.com | Verified: [company page](https://www.linkedin.com/company/nasa/) after normal dismissal of an optional sign-in prompt. Company information only. |
-| 18 | cloud.microsoft | Pending: public information only. |
-| 19 | baidu.com | Pending. |
-| 20 | pinterest.com | Pending: the original board URL was not supplied. Owned board and pin fixtures are available. |
-| 21 | naver.com | Pending. |
-| 22 | netflix.com | Pending: public information only; streaming is outside Guest View. |
-| 23 | live.com | Pending: public information only; private email is not covered. |
+| 18 | cloud.microsoft | Verified: [public Microsoft 365 landing information](https://m365.cloud.microsoft/), not an account workspace. |
+| 19 | baidu.com | Blocked: [public search](https://www.baidu.com/s?wd=paper+folding+tutorial) redirected to a security verification page. |
+| 20 | pinterest.com | Blocked: [homepage](https://www.pinterest.com/) showed sign-up. Original board URL is still missing; owned board and pin fixtures are available. |
+| 21 | naver.com | Verified: [public search](https://search.naver.com/search.naver?query=paper+folding+tutorial), readable clipped result title. |
+| 22 | netflix.com | Verified: [Tudum editorial article](https://www.netflix.com/tudum/articles/la-bola-negra-awards). Streaming is outside Guest View. |
+| 23 | live.com | Redirect: [public Outlook product information](https://www.microsoft.com/en-us/microsoft-365/outlook/email-and-calendar-software-microsoft-outlook) produced a reading view. Private email remains untested and is not covered. |
 | 24 | bilibili.com | Verified: [public video](https://www.bilibili.com/en/video/BV1bV1kzeEaF/) after normal dismissal of its optional login prompt, visible description and clipped title only. |
-| 25 | claude.ai | Pending: public information only. |
+| 25 | claude.ai | Verified: [public sign-in/marketing page](https://claude.ai/login), public informational text only. Private chats are not covered. |
 | 26–27 | Adult-category domains | Not tested. |
 | 28 | twitch.tv | Verified: [public About panel](https://www.twitch.tv/twitch/about) after scrolling it into view, text only. |
 | 29 | microsoft.com | Verified: [Microsoft Learn guide](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/), ordered prose, headings and code. |
-| 30 | temu.com | Pending. |
-| 31 | dzen.ru | Pending. |
-| 32 | vk.ru | Pending. |
-| 33 | canva.com | Pending. |
-| 34 | globo.com | Pending. |
+| 30 | temu.com | Blocked: the public product link reached a sign-in/register page; a readable product view remains unverified. |
+| 31 | dzen.ru | Verified: [public news portal](https://dzen.ru/), ten headline links. |
+| 32 | vk.ru | Blocked: [signed-out landing page](https://vk.ru/) showed a sign-in requirement. |
+| 33 | canva.com | Verified: [public learning article](https://www.canva.com/learn/design-thinking/), text and headings. |
+| 34 | globo.com | Verified: [public weather news](https://g1.globo.com/meio-ambiente/noticia/2026/12/05/chuva-forte-deve-atingir-sp-e-mg-neste-fim-de-semana-sul-tera-temporais.ghtml), generic reading view. |
 | 35 | Adult-category domain | Not tested. |
 | 36 | weather.com | Verified: [public science article](https://weather.com/2026/12/03/science/space/voyager-1-nasa-data-glitch-light-day), generic reading view. |
-| 37 | news.yahoo.co.jp | Pending. |
+| 37 | news.yahoo.co.jp | Verified: [pickup excerpt](https://news.yahoo.co.jp/pickup/6605107) and its [public article](https://news.yahoo.co.jp/articles/7e87966f16b7ceac33393566a80644ac97ab4088). |
 | 38 | Adult-category domain | Not tested. |
 | 39 | github.com | Verified: [public issue](https://github.com/react/react/issues/24502), original report. |
 | 40 | samsung.com | Verified: [Samsung Newsroom article](https://news.samsung.com/global/samsung-electronics-launches-newsrooms-in-denmark-and-finland), generic reading view. |
 | 41 | espn.com | Verified: [public NBA Cup article](https://www.espn.com/nba/story/_/id/49577473/2026-nba-season-tournament-cup-format-highlights-updates), generic reading view. |
-| 42 | mail.ru | Pending: public information only; private email is not covered. |
+| 42 | mail.ru | Verified: [public Mail News article](https://news.mail.ru/politics/73357836/). Private email is not covered. |
 | 43 | fandom.com | Blocked: [public wiki sample](https://zelda.fandom.com/wiki/Link) displayed a modal without an observed dismiss control. |
 | 44 | brave.com | Verified: [public Brave article](https://brave.com/blog/search-api-benchmarks/), generic reading view. |
 | 45 | Adult-category domain | Not tested. |
 | 46 | nytimes.com | Blocked: sign-in prompt on the [article sample](https://www.nytimes.com/2023/02/16/technology/bing-chatbot-microsoft-chatgpt.html). |
 | 47 | duckduckgo.com | Verified: [search results](https://duckduckgo.com/?q=paper+folding+tutorial) after normal scrolling to visible results. |
-| 48 | zoom.us | Pending: public information only. |
+| 48 | zoom.us | Redirect: [public Zoom blog article](https://www.zoom.com/en/blog/zoomtopia-2026-wrap-up/) produced a reading view on zoom.com. Meetings and account data are not covered. |
 | 49 | t.me | Verified: [Telegram News public channel](https://t.me/s/telegram), up to five readable loaded text posts. |
 | 50 | apple.com | Verified: [Apple Newsroom article](https://www.apple.com/newsroom/2026/12/apple-reveals-the-winners-of-the-2026-app-store-awards/), generic reading view. |
 
