@@ -57,7 +57,7 @@ Verify the `0.1.2` download checksum (optional):
 
 ```sh
 shasum -a 256 -c release/SHA256SUMS
-# Expected: b72bf4fb2cb22733d1e60b45039a06a61eaf9b37d0202d7d98ec878c76a3fd27
+# Expected: 8587c032cb1de384048fc1d488b7ed2fcf2139f79cfc74b550d72a17590b1ccc
 ```
 
 > Temporary add-ons remain active until Firefox closes. Restarting standard Firefox clears them cleanly.
