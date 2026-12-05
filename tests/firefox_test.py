@@ -16,8 +16,8 @@ from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ACTION = ("#paper-window_local-browser-action .webextension-browser-action, "
-          "#paper-window_local-browser-action.webextension-browser-action")
+ACTION = ("#paper-window_sloppybobbert_github_io-browser-action .webextension-browser-action, "
+          "#paper-window_sloppybobbert_github_io-browser-action.webextension-browser-action")
 
 
 def until(check):
