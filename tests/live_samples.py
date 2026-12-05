@@ -54,9 +54,20 @@ SAMPLES = [
 ]
 
 
+SUPPLEMENTARY_SAMPLES = [
+    ('GitHub README', 'https://github.com/psf/requests', 'article'),
+    ('Python Docs', 'https://docs.python.org/3/tutorial/introduction.html', 'article'),
+    ('W3Schools', 'https://www.w3schools.com/js/js_intro.asp', 'article'),
+    ('BBC News', 'https://www.bbc.com/news', 'headlines'),
+    ('Allrecipes', 'https://www.allrecipes.com/recipe/21014/good-old-fashioned-pancakes/', 'article'),
+    ('wikiHow', 'https://www.wikihow.com/Make-a-Paper-Airplane', 'article'),
+    ('Goodreads', 'https://www.goodreads.com/book/show/13496.A_Game_of_Thrones', 'article'),
+]
+
+
 def check_live_samples(driver):
     names = os.environ.get('PAPER_WINDOW_SAMPLES')
-    samples = [sample for sample in SAMPLES if not names or sample[0] in names.split(',')]
+    samples = [sample for sample in SAMPLES + SUPPLEMENTARY_SAMPLES if sample[0] in names.split(',')] if names else SAMPLES
     if not samples:
         raise ValueError('No matching public sample names')
     driver.request("/timeouts", {"pageLoad": 20000})

@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>BBC news index fixture</title>
+<main id="bbc-main"><h1>News</h1>
+<a data-testid="internal-link" href="/news/articles/c1234?tracking=QUERY_SECRET"><h2 data-testid="card-headline">Public headline A</h2><p>SNIPPET_MARKER</p></a>
+<a data-testid="internal-link" href="/news/articles/c1234"><h2 data-testid="card-headline">Duplicate</h2></a>
+<a data-testid="internal-link" href="https://example.org/news/articles/c999"><h2 data-testid="card-headline">FOREIGN_MARKER</h2></a>
+<a data-testid="internal-link" href="/news/articles/c5678"><h2 data-testid="card-headline" hidden>HIDDEN_HEADLINE</h2></a>
+<a data-testid="internal-link" href="/news/articles/c5678"><h2 data-testid="card-headline">Public headline B</h2></a>
+</main><dialog><p>Sign in to continue reading</p></dialog><script>if(location.search.includes('gate=1'))document.querySelector('dialog').showModal()</script></html>

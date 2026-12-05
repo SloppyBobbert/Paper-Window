@@ -425,26 +425,43 @@ export function extract(): GuestView {
     }
   }
 
-  if (location.pathname === "/") {
-    const yahoo = document.querySelectorAll('main a[href^="https://news.yahoo.co.jp/pickup/"]');
-    const dzen = document.querySelectorAll('a[href*="dzen.ru/news/story/"]');
-    const anchors = yahoo.length ? yahoo : dzen;
+  const bbc = /^\/news\/?$/.test(location.pathname) ? document.querySelectorAll('#bbc-main a[data-testid="internal-link"]') : [];
+  if (location.pathname === "/" || bbc.length) {
+    const yahoo = location.pathname === "/" ? document.querySelectorAll('main a[href^="https://news.yahoo.co.jp/pickup/"]') : [];
+    const dzen = location.pathname === "/" ? document.querySelectorAll('a[href*="dzen.ru/news/story/"]') : [];
+    const anchors = bbc.length ? bbc : yahoo.length ? yahoo : dzen;
     if (anchors.length) {
       if (scrollLocked) return blocked();
       const seen = new Set<string>();
       const results = Array.from(anchors).flatMap((anchor) => {
         const target = link(anchor);
-        if (!target || (yahoo.length ? target.hostname !== "news.yahoo.co.jp" || !/^\/pickup\/\d+\/?$/.test(target.pathname) :
-            target.hostname !== "dzen.ru" || !/^\/news\/story\/[a-z0-9-]+\/?$/i.test(target.pathname))) return [];
+        if (!target) return [];
+        const valid = bbc.length ? target.origin === location.origin && /^\/news\/articles\/[a-z0-9]+\/?$/i.test(target.pathname) :
+          yahoo.length ? target.hostname === "news.yahoo.co.jp" && /^\/pickup\/\d+\/?$/.test(target.pathname) :
+            target.hostname === "dzen.ru" && /^\/news\/story\/[a-z0-9-]+\/?$/i.test(target.pathname);
+        if (!valid) return [];
         const href = target.origin + target.pathname;
-        const title = text(anchor);
+        const title = text(bbc.length ? anchor.querySelector('h2[data-testid="card-headline"]') : anchor);
         if (!title || seen.has(href)) return [];
         seen.add(href);
         return [{ title, href }];
       }).slice(0, 10);
       if (!results.length) return unavailable();
-      return { kind: "headlines", source: cleanSource, title: yahoo.length ? "Yahoo! JAPAN headlines" : "Dzen headlines", results };
+      return { kind: "headlines", source: cleanSource, title: bbc.length ? "BBC News headlines" : yahoo.length ? "Yahoo! JAPAN headlines" : "Dzen headlines", results };
     }
+  }
+
+  const readme = /^\/[a-z0-9_.-]+\/[a-z0-9_.-]+\/?$/i.test(location.pathname) ? document.querySelector('article.markdown-body.entry-content') : null;
+  const pythonDoc = /^\/\d+(?:\.\d+)?\/[a-z0-9_-]+\/[a-z0-9_-]+\.html\/?$/i.test(location.pathname) ? document.querySelector('div.body > section') : null;
+  const w3Doc = /^\/[a-z0-9_-]+\/[a-z0-9_-]+\.asp\/?$/i.test(location.pathname) ? document.querySelector('#main.w3-col') : null;
+  const reference = readme ?? pythonDoc ?? w3Doc;
+  if (reference) {
+    if (scrollLocked) return blocked();
+    const title = text(reference.querySelector('h1'));
+    const blocks = populatedSections(readingBlocks(reference, w3Doc ? ':scope > p, :scope > h2, :scope > h3' : 'p, h2, h3, pre'));
+    if (!title || !blocks.length) return unavailable();
+    return { kind: "article", source: cleanSource, title, blocks,
+      summary: "This view shows readable documentation. Open the original page for the full reference and examples." };
   }
 
   if (/^\/learn\/[^/]+\/?$/.test(location.pathname)) {

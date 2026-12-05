@@ -76,4 +76,14 @@ Facebook, Instagram, ChatGPT, X, Yandex, Gemini, Temu, VK, and the sampled New Y
 
 See [README](README.md#site-coverage) for Quora, Hacker News, Stack Overflow, MDN, Discourse, and newspaper samples. Each adapter has local regression fixtures. BBC byline support has a fixture but its live article prompted for terms acceptance, so live reading remains unverified.
 
+The supplementary Firefox 161.0 ZIP audit also produced readable paragraphs on these public pages:
+
+- [GitHub Requests README](https://github.com/psf/requests) and [Python documentation tutorial](https://docs.python.org/3/tutorial/introduction.html). Dedicated document layouts preserve headings and code; synthetic fixtures verify their order.
+- [W3Schools JavaScript lesson](https://www.w3schools.com/js/js_intro.asp): readable lesson prose, not interactive examples.
+- [BBC News public index](https://www.bbc.com/news): ten direct headline links; this does not confirm restricted BBC articles.
+- [Allrecipes pancake recipe](https://www.allrecipes.com/recipe/21014/good-old-fashioned-pancakes/) and [wikiHow paper airplane guide](https://www.wikihow.com/Make-a-Paper-Airplane): generic article text.
+- [Goodreads book page](https://www.goodreads.com/book/show/13496.A_Game_of_Thrones) produced generic article text once and returned unavailable on the retry; no dedicated book preview.
+
+The same audit returned unavailable on Facebook Help, Instagram Help, X Help, Gemini updates, Twitch Blog, Pinterest Newsroom, GitLab Docs, Britannica, GeeksforGeeks, Guardian Science, IMDb, eBay, and Etsy. This is not a claim that those domains never have readable public pages. Both Firefox fixture suites passed after the supplementary adapter changes.
+
 For each new case, use an ordinary public visit first. Keep links and content boundaries in this file, not a copy of the live page. Add a synthetic fixture and rerun the Firefox tests against the directory and ZIP. Do not count an access refusal or an untested fixture as a verified live reader.

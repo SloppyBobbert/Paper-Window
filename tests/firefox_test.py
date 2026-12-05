@@ -534,6 +534,34 @@ def check_international_layouts(driver, base):
     print("PASS: international headlines, excerpt, clipped search title, learning article and multiple main regions", flush=True)
 
 
+def check_supplementary_layouts(driver, base):
+    driver.request('/url', {'url': base + '/news/'})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == 'headlines'
+    assert driver.run("return [...document.querySelectorAll('.results h2')].map(e => e.textContent)") == ['Public headline A', 'Public headline B']
+    assert driver.run("return [...document.querySelectorAll('.results a')].map(e => e.href)") == [base + '/news/articles/c1234', base + '/news/articles/c5678']
+    assert 'SNIPPET_MARKER' not in driver.run('return document.body.innerHTML')
+    driver.back_to_source(source)
+
+    driver.request('/url', {'url': base + '/news/?gate=1'})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == 'unavailable'
+    driver.back_to_source(source)
+
+    for path, title, blocks in [
+        ('/public/project/', 'Workshop package', [['p', 'Install the package.'], ['h2', 'Example'], ['pre', 'print("ready")']]),
+        ('/3/tutorial/guide.html/', 'Python workshop', [['p', 'Use a variable.'], ['h2', 'Example'], ['pre', '>>> 2 + 2\n4']]),
+        ('/js/js_intro.asp/', 'JavaScript workshop', [['p', 'Use JavaScript to show text.'], ['h2', 'Example'], ['p', 'Use a short program.']]),
+    ]:
+        driver.request('/url', {'url': base + path})
+        source = driver.view()
+        assert driver.run("return document.querySelector('#view').dataset.kind") == 'article'
+        assert driver.run("return document.querySelector('h1').textContent") == title
+        assert driver.run("return [...document.querySelectorAll('main article > *')].map(e => [e.localName,e.textContent])") == blocks
+        driver.back_to_source(source)
+    print('PASS: BBC public headlines, README, Python code and W3Schools prose boundaries', flush=True)
+
+
 def check_access_clipping_and_privacy(driver, base):
     sensitive = "&token=TOKEN_SECRET&password=PASSWORD_SECRET&email=EMAIL_SECRET&redirect=REDIRECT_SECRET#FRAGMENT_SECRET"
     cases = [(mode, True) for mode in ["public", "signin", "subscribe", "clipped"]]
@@ -656,6 +684,7 @@ def main():
             check_product_company_and_learn(driver, base)
             check_public_media(driver, base)
             check_international_layouts(driver, base)
+            check_supplementary_layouts(driver, base)
             check_access_clipping_and_privacy(driver, base)
             check_view_layout(driver, base)
         finally:
