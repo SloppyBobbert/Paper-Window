@@ -135,7 +135,7 @@ The current package also ran through all 89 classified public samples in one vis
 
 ## Additional verified layouts
 
-See [README](README.md#site-coverage) for Quora, Hacker News, Stack Overflow, MDN, Discourse, and newspaper samples. Each adapter has local regression fixtures. BBC byline support has a fixture but its live article prompted for terms acceptance, so live reading remains unverified.
+See the [user guide](docs/USER-GUIDE.md#5-what-is-supported) for Quora, Hacker News, Stack Overflow, MDN, Discourse, and newspaper layouts. Each adapter has local regression fixtures. BBC byline support has a fixture but its live article prompted for terms acceptance, so live reading remains unverified.
 
 The supplementary Firefox 161.0 ZIP audit also produced readable paragraphs on these public pages:
 

@@ -1,85 +1,136 @@
 # Paper Window
 
-Paper Window is a desktop Firefox add-on for the **Artificial** hackathon. Its toolbar button makes a temporary, read-only copy of information you can already see. **Guest View** opens in a new tab. It does not change the source page or sign you in.
+**A quieter window into the web.**
 
-## Load the add-on
+[**Download the Firefox ZIP**](release/paper-window.zip?raw=1) · [Watch the demos](#watch-the-demos) · [Judge guide](docs/JUDGE-GUIDE.md) · [User guide](docs/USER-GUIDE.md) · [Technical guide](docs/TECHNICAL.md) · [Coverage record](SITE-COVERAGE.md)
 
-Use Node.js 22.12 or later and desktop Firefox 142 or later.
+<div align="center">
+  <img src="docs/media/hero.png" alt="Paper Window branding and an actual Firefox Guest View of a fictional harbor ferry article." width="100%">
+</div>
+
+Paper Window is a desktop Firefox add-on built for the **Artificial hackathon**. With one toolbar click, it opens a temporary, read-only **Guest View** of content you can already read. The original tab stays open and unchanged.
+
+**Firefox 142+ · TypeScript · Local processing · No account required**
+
+For a presentation with playable videos, download the repository and open [`docs/showcase.html`](docs/showcase.html) in a browser.
+
+## Try it in three steps
+
+No Node.js or build is required to try the packaged extension.
+
+1. [Download `paper-window.zip`](release/paper-window.zip?raw=1). If the file page opens, select **Download raw file**.
+2. In desktop Firefox, open `about:debugging#/runtime/this-firefox`. Select **Load Temporary Add-on**, then select the ZIP.
+3. Open a [public NASA Science article](https://science.nasa.gov/blogs/webb/2024/05/30/nasas-james-webb-space-telescope-finds-most-distant-known-galaxy/) or [Wikipedia article](https://en.wikipedia.org/wiki/Sundial). Select **Open Guest View** in the Firefox toolbar. If the icon is not visible, open Firefox's Extensions menu.
+
+The ZIP is unsigned and uses Firefox's temporary installation flow. A restart removes it. See the [illustrated installation instructions](docs/USER-GUIDE.md#1-install-the-add-on) for details.
+
+## Watch the demos
+
+<p align="center">
+  <a href="docs/media/01-guest-view.mp4?raw=1"><img src="docs/media/video-01-poster.png" alt="Watch the Guest View video: a fictional news article in the real Firefox browser." width="48%"></a>
+  <a href="docs/media/02-image-board.mp4?raw=1"><img src="docs/media/video-02-poster.png" alt="Watch the image board video: two owned illustrations on a real Firefox source page." width="48%"></a>
+</p>
+
+**[01 · Guest View — 32 seconds](docs/media/01-guest-view.mp4?raw=1)**
+
+One click, a clean reading view, a preserved source tab, a limited excerpt, and a safe refusal when a prompt blocks reading.
+
+**[02 · Image board — 27 seconds](docs/media/02-image-board.mp4?raw=1)**
+
+A dark-mode image board, image enlargement, keyboard dismissal and focus restoration, and a link to a local image post.
+
+These captioned walkthroughs use actual Firefox 161.0 screenshots from tested interactions with the included synthetic demo pages. They have no audio. Read the [video transcripts and exact testing steps](docs/DEMO.md) instead of watching, or [open the animated preview](docs/media/guest-view-preview.gif).
+
+<details>
+<summary>Show the 14-second animated preview</summary>
+<br>
+<img src="docs/media/guest-view-preview.gif" alt="A captioned sequence of a source article, the highlighted Firefox toolbar button, and the resulting Guest View." width="100%">
+</details>
+
+## Try the offline demo
+
+The repository includes a small, owned demo site. It makes the demonstration repeatable even when a live website changes.
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory demo
+```
+
+Open [the local demo desk](http://127.0.0.1:8765/) in Firefox after installing the ZIP. Try the public article, visible excerpt, blocking prompt, and image board. All four are fictional fixtures; they require no external service or account.
+
+![The demo desk offers four clearly labeled test cases: public article, visible excerpt, blocking prompt, and image board.](docs/media/demo-desk.png)
+
+## Why Paper Window?
+
+Reading a web page often means navigating sidebars, banners, feeds, controls, and unrelated content. A reader mode helps with articles, but public information comes in many other shapes: a discussion, a product specification, a definition, a headline list, an image board, or a short public description.
+
+Paper Window treats those items as **different types of reading experience**, not as interchangeable articles. It preserves the source link and indicates when a view is only a preview. It never claims to unlock a page. If a recognized access prompt blocks reading, the correct result is **Unavailable**.
+
+![Before and after: the original synthetic news page has navigation and a sidebar. The real Firefox Guest View keeps only the readable story in a separate tab.](docs/media/before-after.png)
+
+## A deliberate reading design
+
+- **Reading view:** a paper-like sheet for readable article text, headings, and code.
+- **Preview:** an excerpt or compact public description, with an explicit limit.
+- **Search and headlines:** short lists of readable results and validated links.
+- **Image board and image post:** local image copies with accessible controls where supported.
+- **Unavailable:** a clear explanation instead of hidden or invented content.
+
+<p align="center">
+  <img src="docs/media/preview.png" alt="Light-mode Guest View with a Preview label and only the visible article excerpt." width="48%">
+  <img src="docs/media/board-dark.png" alt="Dark-mode Guest View of a synthetic image board, with Enlarge controls and a validated Open pin link." width="48%">
+</p>
+
+The viewer uses responsive typography and Firefox's light or dark color preference. It includes keyboard-accessible image dialogs, visible focus, source attribution, and large link targets. [See the additional screenshots](docs/DEMO.md#screenshot-gallery).
+
+## How it works
+
+![Architecture overview showing active tab, rendered DOM extraction, a one-use session record, and an isolated extension viewer.](docs/media/architecture.png)
+
+On a toolbar click, the extension runs a self-contained TypeScript extractor in the active tab. It checks rendered visibility, page layout, and access prompts. It creates a typed `GuestView` and passes it through Firefox session storage to a separate extension page. The viewer removes the record when it opens and renders text and local image copies without reusing source HTML.
+
+- Only `activeTab`, `scripting`, and `storage` permissions; no broad host permissions.
+- No backend, no account, and no telemetry.
+- No source-page modification. A reload of Guest View does not recover the temporary record.
+- Recognized access prompts stop extraction. Hidden and clipped text is excluded where the visibility checks identify it.
+
+[Read the architecture, privacy boundaries, and source map](docs/TECHNICAL.md).
+
+## What we verified
+
+The [coverage record](SITE-COVERAGE.md) documents the worldwide top 100 sites and the exact public samples. The final Firefox 161.0 checks ran through **89 classified ranked samples** and **38 supplementary samples** with source attribution checks. Those sweeps produced 58 expected readable views, 68 unavailable results, and one browser-restricted refusal confirmed separately. Some sites changed between visits; unavailable results are not counted as compatibility matches.
+
+The packaged extension also passed **32 fixture check groups across two installation modes** (headless built directory and visible Firefox ZIP). These checks cover article order, code, previews, prompts, safe URLs, source-page preservation, expiry, image dialogs, keyboard focus, and responsive light/dark layout. The ZIP passed integrity and checksum checks.
+
+Supported public layouts and results include articles, news indexes, discussions, documentation, package READMEs, definitions, visible product specifications, and selected public media descriptions. Public Pinterest Help and Guide work; **live Pinterest boards and pins remain unverified**. The image demonstration uses owned fixtures.
+
+## Documentation
+
+- [Judge guide](docs/JUDGE-GUIDE.md) — quick review path and evidence for the judging rubric.
+- [User guide](docs/USER-GUIDE.md) — illustrated installation, offline demo, view types, supported layouts, and troubleshooting.
+- [Demo guide](docs/DEMO.md) — two video transcripts, a judge-friendly walkthrough, and screenshot gallery.
+- [Offline showcase](docs/showcase.html) — open the local HTML file in a browser for a responsive presentation with video controls.
+- [Technical guide](docs/TECHNICAL.md) — architecture, protection boundaries, build instructions, tests, and adding a layout.
+- [Public site coverage](SITE-COVERAGE.md) — sample URLs, real Firefox evidence, unavailable pages, and scope limitations.
+- [Release files and checksum](release/README.md) — the packaged submission artifact and verification instructions.
+
+## Build from source
+
+For developers, use Node.js 22.12 or later and desktop Firefox:
 
 ```sh
 npm ci
 npm run release
 ```
 
-The release command checks, builds, and creates `web-ext-artifacts/paper-window.zip`. This archive is for temporary installation. It is not signed or published.
-
-1. Open `about:debugging#/runtime/this-firefox` in Firefox.
-2. Select **Load Temporary Add-on**.
-3. Select `web-ext-artifacts/paper-window.zip`. If you use `npm run build` instead, select `dist/manifest.json`.
-4. Open a web page and click **Open Guest View** in the toolbar. If the button is not in the toolbar, find it in the Extensions menu.
-
-Guest View uses the light or dark color setting from Firefox. The view does not keep a saved copy. To open it again after a reload, click the button on the source page.
-
-## Run the demo
-
-From the project directory, start the fixture server:
+To run the actual Firefox fixture suite, install Python 3 and [geckodriver](https://github.com/mozilla/geckodriver/releases), then run:
 
 ```sh
-python3 -m http.server 8765 --bind 127.0.0.1 --directory tests/fixtures
-```
-
-1. Open the [NASA Science article](https://science.nasa.gov/blogs/webb/2024/05/30/nasas-james-webb-space-telescope-finds-most-distant-known-galaxy/) and click the toolbar button. If the live page changes or is not available, use the [article fixture](http://127.0.0.1:8765/article.html).
-2. Open the [excerpt fixture](http://127.0.0.1:8765/preview.html). Click the button. The view shows one paragraph and the **Preview** label.
-3. Open the [board fixture](http://127.0.0.1:8765/board.html). Click the button. Select **Enlarge** on the cracker image. Press **Esc** or select **Close image**, then select **Open pin**. Click the toolbar button on the pin to see its caption and image. The example publisher link does not lead to a real recipe.
-4. To show the prompt check, open the [newsletter fixture](http://127.0.0.1:8765/article.html?newsletter). The add-on does not copy the article while the prompt is open. Select **Not now** on the source page and try again.
-
-## Site coverage
-
-See the [ranked public site coverage record](SITE-COVERAGE.md) for verified samples, blocked pages, and sites not yet tested.
-
-- **Bing, DuckDuckGo, and Naver:** Search results show up to ten readable titles and available snippets as a local list. Direct external links without query parameters are included; tracking links are omitted. On DuckDuckGo, scroll to the regular results before opening Guest View. Search terms are not kept in the source link.
-- **Yahoo! JAPAN, Dzen, BBC News, NPR, and Ars Technica:** Public index pages can show up to ten readable headline links. The Yahoo! JAPAN pickup pages show their available excerpt as a **Preview**.
-- **Amazon:** A public [product page](https://www.amazon.com/dp/B06XW45PMR) can show its name, brand, visible features, or recognized public product specifications. Prices, purchases, and reviews are excluded.
-- **LinkedIn:** A public [company page](https://www.linkedin.com/company/nasa/) can show its about section and public company details. People, jobs, and activity are excluded.
-- **TikTok:** A public profile can show its name, handle, and bio. A video page can show its caption if the visitor can already see it. Guest View does not play video or get past age and sign-in prompts.
-- **YouTube:** A public [video page](https://www.youtube.com/watch?v=aqz-KE-bpKQ) or [channel](https://www.youtube.com/@NASA) can show its visible description as a **Preview**. Guest View does not expand descriptions, download video, retrieve transcripts, or pass access prompts.
-- **Bilibili:** A public [video page](https://www.bilibili.com/en/video/BV1bV1kzeEaF/) can show the visible title and description. An ellipsis in the title means the title was clipped on the source page.
-- **Twitch:** A public [About page](https://www.twitch.tv/twitch/about) can show its channel description. Scroll the About panel into view first. Chat and video are not included.
-- **Telegram:** A [public channel page](https://t.me/s/telegram) can show up to five readable text posts that the page already loaded. The public [FAQ](https://telegram.org/faq) can show readable questions and answers. Private chat and media are not included.
-- **Reddit:** An individual text post can show its title, author, and readable paragraphs. Guest View labels collapsed posts **Preview**. Use **Read more** on Reddit to expand the post, then open a new view. Comments are not included.
-- **Quora:** A question can show the readable text of its first answer. Guest View labels a collapsed answer **Preview**. It does not open other answers or expand the answer for you.
-- **Hacker News:** An [item discussion](https://news.ycombinator.com/item?id=8863) can show the submission text and up to five readable comments. Open the original page to see the full thread.
-- **Stack Overflow:** A [question page](https://stackoverflow.com/questions/1789945/how-to-check-whether-a-string-contains-a-substring-in-javascript) can show the question, code blocks, and one readable answer. Guest View shows the accepted answer first if it is readable. It does not copy comments or open other answer pages.
-- **GitHub:** A public [issue page](https://github.com/react/react/issues/24502) can show its original description, headings, and code as a **Preview**. A public [repository README](https://github.com/psf/requests) can show readable paragraphs, headings, and code. Comments, repository activity, and navigation are excluded; pull requests and Discussions are not supported by these adapters.
-- **Discourse:** A public [topic page](https://discuss.python.org/t/add-a-packaging-category/353) can show the original post, headings, and code as a **Preview**. Replies and activity are excluded. A link to a specific reply does not open a preview of the original post.
-- **Wikipedia:** An [article page](https://en.wikipedia.org/wiki/Tabulating_machine) can show text and section headings. Open the original page for images, lists, and references.
-- **Merriam-Webster and Wiktionary:** Public word entries can show up to five readable definitions as a **Preview**. Wiktionary's English definition view includes readable examples. Pronunciation and other languages remain on the original page.
-- **PyPI and npm:** Public package README pages can show their readable paragraphs, headings, and code. Package metadata, installation, and downloads are excluded.
-- **MDN, Microsoft Learn, Python documentation, and Google Developers:** Public guides can show prose, section headings, and code in reading order. The table of contents and related feedback are omitted. **W3Schools and GeeksforGeeks** can show readable lesson prose and headings; interactive examples are excluded.
-- **News:** The reading view works with article layouts such as those on NASA Science, AP News, and ProPublica. The BBC byline layout has a local test; the live BBC sample displayed a terms-of-use prompt, so Guest View stopped. A recognized sign-in prompt blocks the view. If a site shows a partial article with a clear preview label, the view can show that excerpt. Not all publishers use these layouts.
-
-Guest View uses the active tab. It does not fetch hidden text, dismiss prompts, or request access to all websites. Known visible sign-in/subscription prompts fail closed, including fixed edge prompts; this is not universal paywall detection. Original-page links omit fragments and unrecognized query keys; only validated numeric `id`, `page`, `p`, language `lang`/`locale`, and recognized YouTube video `v` routing values are retained where supported. This is privacy hardening, not an assurance that every possible sensitive URL is recognized. The Pinterest board and pin views use the included fixtures; live boards and pins are not verified. Public Pinterest Help and Guide articles have separate reading views. If Firefox cannot copy an image without a new network request, Guest View omits it.
-
-## Run the checks
-
-```sh
-npm run release
 npm test
-PAPER_WINDOW_ADDON=web-ext-artifacts/paper-window.zip npm test
+PAPER_WINDOW_HEADED=1 PAPER_WINDOW_ADDON=release/paper-window.zip npm test
 ```
 
-For future layouts, first inspect a public page in the browser without signing in or dismissing access gates. Record the public URL, visible reading boundaries, and exclusions, then add a synthetic local fixture and real-toolbar assertions for reading order, visibility, and access prompts. Public browser observations establish what a live layout exposes; fixture verification establishes real toolbar/extension behavior on that synthetic layout, not continued live-site compatibility. Do not infer live support from a passing fixture alone.
+More options, including the repeatable live site audit, are in the [technical guide](docs/TECHNICAL.md#verify-the-extension).
 
-Set `PAPER_WINDOW_HEADED=1` before either test command to open a visible Firefox window instead of headless mode. It still uses a new test profile.
+---
 
-To check the classified public samples from the top-100 ranking in a visible Firefox window, run:
-
-```sh
-PAPER_WINDOW_HEADED=1 PAPER_WINDOW_LIVE=1 PAPER_WINDOW_ADDON=web-ext-artifacts/paper-window.zip npm test
-```
-
-This separate live audit needs internet access. It reports expected view types, unavailable pages, unexpected results, and browser errors. It does not close access prompts. To retest only specific sites, set `PAPER_WINDOW_SAMPLES` to a comma-separated list of sample names from `tests/live_samples.py`. Review the results; a completed command is not a guarantee of live site support.
-
-Both test commands need Python 3, Firefox, and [geckodriver](https://github.com/mozilla/geckodriver/releases) 0.36 or later. Put `geckodriver` on `PATH` or set `GECKODRIVER` to its path. Set `FIREFOX_BINARY` if geckodriver cannot find Firefox. The tests create a fresh Firefox profile and use the real toolbar button against local fixtures. The first test installs `dist/`; the second installs the ZIP.
-
-Before a demo or release, open the public samples above in a signed-out browser. Check the title, content order, and the **Preview** label where applicable. If a prompt blocks the page, record that result and do not pass the prompt. Record the date, browser version, public URL, and result. Do not save page copies, account data, or screenshots in Git.
+<p align="center"><strong>Paper Window · Artificial hackathon</strong><br>A temporary view of what is already in front of you.</p>

@@ -6,3 +6,4 @@ node_modules/
 dist/
 web-ext-artifacts/
 __pycache__/
+/release/paper-window-submission.zip

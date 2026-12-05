@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Paper Window — the Artificial hackathon Firefox add-on demonstration, installation guide, and technical evidence.">
+  <title>Paper Window · Offline showcase</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; --canvas:#eeeade; --paper:#fffcf4; --ink:#253d35; --accent:#24523a; --muted:#4b6051; --line:#c3cbbd; --wash:#e1eddf; font: 16px/1.65 system-ui,sans-serif; background:var(--canvas); color:var(--ink); }
+    body { margin:0; }
+    a { color:var(--accent); text-underline-offset:.23em; }
+    a:focus-visible, video:focus-visible { outline:3px solid #9a3d20; outline-offset:4px; }
+    .wrap { max-width:1160px; margin:auto; padding-inline:clamp(1rem,4vw,3rem); }
+    .header { border-bottom:1px solid var(--line); }
+    .header .wrap { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; padding-block:1rem; }
+    .brand { display:flex; align-items:center; gap:.65rem; font:700 1.25rem Georgia,serif; text-decoration:none; color:var(--ink); }
+    .brand img { width:38px; height:38px; }
+    nav { display:flex; flex-wrap:wrap; gap:.9rem; font-size:.86rem; font-weight:650; }
+    .eyebrow { display:block; margin:0 0 .65rem; font-size:.75rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+    h1,h2,h3 { font-family:Georgia,serif; line-height:1.12; letter-spacing:-.035em; }
+    h1 { font-size:clamp(2.55rem,5.2vw,4.5rem); margin:.2rem 0 1rem; text-wrap:balance; }
+    h2 { font-size:clamp(2rem,4vw,3.2rem); margin:0 0 .75rem; }
+    h3 { font-size:1.4rem; margin:.15rem 0 .5rem; }
+    p { margin:.5rem 0 1rem; }
+    .hero { padding-block:clamp(2rem,5vw,4rem); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:clamp(1.3rem,4vw,3.5rem); align-items:center; }
+    .hero p { max-width:46ch; color:var(--muted); font-size:1.08rem; }
+    .hero img,.visual { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:.65rem; }
+    .actions { display:flex; gap:.65rem; flex-wrap:wrap; align-items:center; margin-top:1.25rem; }
+    .button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:.7rem 1.05rem; border-radius:.35rem; font-weight:700; text-decoration:none; background:var(--accent); color:white; border:1px solid var(--accent); }
+    .button.secondary { background:transparent; color:var(--accent); }
+    .button:hover { filter:brightness(.94); }
+    .band { border-block:1px solid var(--line); background:var(--paper); }
+    .band .wrap { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; padding-block:1.2rem; }
+    .metric { display:flex; align-items:baseline; gap:.7rem; }
+    .metric strong { font:700 clamp(1.9rem,4vw,2.65rem) Georgia,serif; color:var(--accent); }
+    .metric span { font-size:.88rem; color:var(--muted); }
+    .section { padding-block:clamp(2.2rem,5vw,4rem); border-bottom:1px solid var(--line); }
+    .section-intro { max-width:70ch; color:var(--muted); margin-bottom:1.6rem; }
+    .steps,.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+    .card { background:var(--paper); border:1px solid var(--line); border-radius:.55rem; padding:1.25rem; }
+    .card .num { font-weight:800; color:var(--accent); font-size:.76rem; letter-spacing:.1em; }
+    .card p { font-size:.92rem; color:var(--muted); }
+    code { overflow-wrap:anywhere; background:var(--wash); padding:.12rem .3rem; border-radius:.2rem; font-size:.85em; }
+    .videos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem; }
+    .video-card { background:var(--paper); border:1px solid var(--line); border-radius:.65rem; overflow:hidden; }
+    .video-card video { width:100%; aspect-ratio:16/9; display:block; background:var(--ink); }
+    .video-card .details { padding:1.2rem; }
+    .video-card p { color:var(--muted); font-size:.92rem; }
+    .notes { margin:1.2rem 0 0; color:var(--muted); font-size:.88rem; }
+    .feature { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .feature figure { margin:0; }
+    .feature figcaption { font-size:.86rem; color:var(--muted); margin-top:.35rem; }
+    .doc-link { display:block; min-height:44px; text-decoration:none; }
+    .doc-link strong { text-decoration:underline; text-underline-offset:.25em; }
+    footer { color:var(--muted); font-size:.85rem; padding-block:1.7rem; }
+    @media(max-width:780px) { .hero,.videos,.feature { grid-template-columns:1fr; } .steps,.grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .band .wrap { grid-template-columns:1fr; gap:.25rem; } }
+    @media(max-width:460px) { .steps,.grid { grid-template-columns:1fr; } nav { gap:.65rem; } }
+    @media(prefers-reduced-motion:reduce) { * { scroll-behavior:auto; } }
+  </style>
+</head>
+<body>
+<header class="header"><div class="wrap"><a class="brand" href="#top"><img src="../public/paper-window.svg" alt="">Paper Window</a><nav aria-label="Showcase sections"><a href="#install">Install</a><a href="#videos">Videos</a><a href="#design">Design</a><a href="#evidence">Evidence</a><a href="#documentation">Documentation</a></nav></div></header>
+<main id="top">
+  <section class="hero wrap" aria-labelledby="title"><div><span class="eyebrow">Artificial hackathon · Desktop Firefox</span><h1 id="title">A quieter window into the web.</h1><p>One toolbar click opens a temporary, readable Guest View of content already visible on your active tab. The source stays unchanged.</p><div class="actions"><a class="button" href="../release/paper-window.zip" download>Download Firefox ZIP</a><a class="button secondary" href="#videos">Watch the demos</a></div><p class="notes">Firefox 142+ · Temporary installation · No account required</p></div><img class="visual" src="media/reading-light.png" alt="Actual Firefox Guest View showing a fictional harbor ferry article, byline, and three paragraphs."></section>
+  <div class="band"><div class="wrap"><div class="metric"><strong>100</strong><span>ranked domains documented</span></div><div class="metric"><strong>127</strong><span>public sample checks in final sweeps</span></div><div class="metric"><strong>32</strong><span>fixture check groups across two modes</span></div></div></div>
+  <section class="section wrap" id="install" aria-labelledby="install-title"><span class="eyebrow">01 · Try it</span><h2 id="install-title">Install in three steps.</h2><p class="section-intro">No Node.js or build is needed for the packaged add-on.</p><div class="steps"><article class="card"><span class="num">STEP 1</span><h3>Get the ZIP.</h3><p><a href="../release/paper-window.zip" download>Download paper-window.zip</a>. Keep it as a ZIP file.</p></article><article class="card"><span class="num">STEP 2</span><h3>Load in Firefox.</h3><p>Open <code>about:debugging#/runtime/this-firefox</code>. Select <strong>Load Temporary Add-on</strong>, then the ZIP.</p></article><article class="card"><span class="num">STEP 3</span><h3>Open Guest View.</h3><p>Open a <a href="https://en.wikipedia.org/wiki/Sundial">public article</a>. Select Paper Window in the toolbar or Extensions menu.</p></article></div><p class="notes">The ZIP is unsigned and temporary; Firefox removes it on restart. <a href="USER-GUIDE.md">Read the illustrated user guide.</a></p></section>
+  <section class="section wrap" id="videos" aria-labelledby="videos-title"><span class="eyebrow">02 · Product walkthrough</span><h2 id="videos-title">See the real browser.</h2><p class="section-intro">Two captioned walkthroughs from actual Firefox interactions with owned synthetic pages. The videos have no audio.</p><div class="videos"><article class="video-card"><video controls preload="metadata" poster="media/video-01-poster.png" aria-label="Guest View captioned demonstration"><source src="media/01-guest-view.mp4" type="video/mp4"><a href="media/01-guest-view.mp4">Download the Guest View video.</a></video><div class="details"><h3>Guest View · 32 seconds</h3><p>Read an article, return to the unchanged source, see a limited preview, and stop at a blocking prompt.</p><a href="media/01-guest-view.mp4" download>Download MP4</a> · <a href="DEMO.md#demo-01--guest-view">Transcript</a></div></article><article class="video-card"><video controls preload="metadata" poster="media/video-02-poster.png" aria-label="Image board captioned demonstration"><source src="media/02-image-board.mp4" type="video/mp4"><a href="media/02-image-board.mp4">Download the image board video.</a></video><div class="details"><h3>Image board · 27 seconds</h3><p>Dark-mode image board, enlargement, Escape to close, focus restoration, and a validated local pin link.</p><a href="media/02-image-board.mp4" download>Download MP4</a> · <a href="DEMO.md#demo-02--image-board">Transcript</a></div></article></div><p class="notes">No continuous recording is implied: these are captioned browser captures after tested interactions. <a href="DEMO.md">Read the complete video transcripts.</a></p></section>
+  <section class="section wrap" id="design" aria-labelledby="design-title"><span class="eyebrow">03 · Design</span><h2 id="design-title">Different information, different views.</h2><p class="section-intro">A carefully limited preview is not an article. A public image board is not a text feed. Paper Window uses separate typed views and a clear unavailable state.</p><div class="feature"><figure><img class="visual" src="media/preview.png" alt="Light Guest View with a Preview label and one paragraph."><figcaption>Limited preview: only the visible excerpt.</figcaption></figure><figure><img class="visual" src="media/board-dark.png" alt="Dark Guest View of two synthetic image cards."><figcaption>Dark image board with accessible controls.</figcaption></figure></div></section>
+  <section class="section wrap" id="evidence" aria-labelledby="evidence-title"><span class="eyebrow">04 · Technical evidence</span><h2 id="evidence-title">Local by design.</h2><img class="visual" src="media/architecture.png" alt="Architecture: toolbar active tab, rendered DOM extractor, one-use session record, isolated guest viewer."><p class="section-intro">The extension requests only activeTab, scripting, and storage permissions. It has no backend or broad host permissions. The current Firefox sweeps recorded 58 readable matches, 68 unavailable outcomes, and one browser-restricted refusal. These are sample results, not universal site compatibility.</p><p><a href="TECHNICAL.md">Read the technical guide</a> · <a href="../SITE-COVERAGE.md">See exact public sample evidence</a></p></section>
+  <section class="section wrap" id="documentation" aria-labelledby="docs-title"><span class="eyebrow">05 · Documentation</span><h2 id="docs-title">Everything needed to review.</h2><div class="grid"><article class="card"><a class="doc-link" href="USER-GUIDE.md"><strong>User guide</strong></a><p>Installation, usage, offline demo and troubleshooting.</p></article><article class="card"><a class="doc-link" href="DEMO.md"><strong>Demo guide</strong></a><p>Transcripts, screenshot gallery, and a two-minute judge walkthrough.</p></article><article class="card"><a class="doc-link" href="TECHNICAL.md"><strong>Technical guide</strong></a><p>Architecture, permissions, test commands and extension boundaries.</p></article><article class="card"><a class="doc-link" href="../SITE-COVERAGE.md"><strong>Coverage record</strong></a><p>Ranked and supplementary sample URLs, results and limits.</p></article><article class="card"><a class="doc-link" href="../release/README.md"><strong>Release package</strong></a><p>Temporary ZIP and checksum instructions.</p></article><article class="card"><a class="doc-link" href="JUDGE-GUIDE.md"><strong>Judge guide</strong></a><p>A quick review path and evidence for each part of the judging rubric.</p></article></div></section>
+</main>
+<footer class="wrap">Paper Window · Artificial hackathon. This offline showcase uses local media and has no external scripts or analytics.</footer>
+</body>
+</html>
