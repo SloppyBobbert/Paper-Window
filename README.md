@@ -128,7 +128,7 @@ You can also override paths with `FIREFOX_BINARY=/path/to/firefox` and `GECKODRI
 | Pinterest boards | Renders visible thumbnails (up to 24), keyboard lightbox, and exposed `/pin/` links (or preview thumbnails + notice if server-withheld). |
 | Instagram | First click activates the Close button (`svg[aria-label="Close"]`); second click opens the post photo and caption or a uniform 4:5 profile grid. |
 | Reddit | Dismisses `<auth-flow-modal>` shadow-DOM prompts or extracts `<shreddit-post>` title, byline, and body text (or photo on image-only posts). |
-| TikTok | Dismisses optional guest/skip modals, extracts visible profile or caption text when readable, and stops at Sign-in required if TikTok advances to a birthday/age gate. |
+| TikTok | Dismisses optional guest/skip modals, extracts visible profile or caption text when readable, and stops at Sign-in required if TikTok advances to a birthday/age gate. Doesn't really work :(. China 1, Me 0|
 | X | Dismisses promotional reply/signup modals (`[data-testid="app-bar-close"]` / `[aria-label="Close"]`) and extracts visible `Post by @handle` text (plus CORS-readable images). |
 | News articles | Opens visible `<article>` / `<main>` paragraphs in a reading view (verified on NPR and NYT previews); `#gateway-content` and paywalls stop at Sign-in required. |
 
