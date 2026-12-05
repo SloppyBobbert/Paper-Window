@@ -14,7 +14,7 @@ browser.action.onClicked.addListener(async (tab) => {
   } catch {
     view = {
       kind: "unavailable",
-      source: tab.url,
+      // Extraction did not produce a sanitized source URL; never fall back to tab.url.
       message: "Guest View could not read this tab. Open a web page and try again.",
     };
   }

@@ -119,8 +119,17 @@ def check_discussion_and_reference_layouts(driver, base):
         (wiki + "?tracking=test#Calibration", wiki, "article", "Workshop clock", [
             ["P", "A workshop clock marks the start of a shift."],
             ["H2", "Calibration"], ["P", "Check the clock at noon."],
-            ["H3", "Daily check"], ["P", "Compare it with the station clock."],
+            ["H2", "Maintenance"], ["H3", "Daily check"], ["P", "Compare it with the station clock."],
         ], "article text and headings"),
+        ("/en-US/docs/Web/JavaScript/Guide/Grammar_and_types/", "/en-US/docs/Web/JavaScript/Guide/Grammar_and_types/",
+         "article", "Grammar and types", [
+            ["P", "This guide introduces JavaScript grammar and types."],
+            ["P", "JavaScript is case-sensitive. Names can contain letters."],
+            ["H2", "Declarations"], ["H3", "Variables"],
+            ["P", "Declare a variable with let."],
+            ["PRE", "let count = 1;\ncount += 2;\nconsole.log(count);"],
+            ["P", "Now count is three."],
+        ], "guide text and code"),
     ]
     for path, clean, kind, title, blocks, summary in cases:
         driver.request("/url", {"url": base + path})
@@ -144,7 +153,7 @@ def check_discussion_and_reference_layouts(driver, base):
     source = driver.view()
     assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
     driver.back_to_source(source)
-    print("PASS: Hacker News discussion, Stack Overflow question and accepted answer, Wikipedia article, prompt safety", flush=True)
+    print("PASS: HN routing, Stack Overflow answer, Wikipedia populated sections, MDN ordered prose/headings/code and excluded chrome, prompt safety", flush=True)
 
 
 def check_restricted_pages(driver, base):
@@ -258,6 +267,53 @@ def check_public_layouts(driver, base):
     print("PASS: Reddit expansion, Quora first answer, TikTok caption, news body and gates", flush=True)
 
 
+def check_access_clipping_and_privacy(driver, base):
+    sensitive = "&token=TOKEN_SECRET&password=PASSWORD_SECRET&email=EMAIL_SECRET&redirect=REDIRECT_SECRET#FRAGMENT_SECRET"
+    cases = [(mode, True) for mode in ["public", "signin", "subscribe", "clipped"]]
+    cases += [("public", False), ("signin", False)]
+    for mode, safe_routing in cases:
+        routing = "&id=42&page=2&lang=en" if safe_routing else "&id=ID_SECRET&page=PAGE_SECRET&lang=LANG_SECRET"
+        path = "/regressions.html?case=" + mode + routing + sensitive
+        driver.request("/url", {"url": base + path})
+        until(lambda: driver.run("return location.href === " + json.dumps(base + path) +
+                                 " && document.body.dataset.fixtureReady === " + json.dumps(mode)))
+        original = driver.run("return document.body.innerHTML")
+        if mode in ["signin", "subscribe"]:
+            assert driver.run("return !document.querySelector('[role=dialog], [aria-modal], dialog')"), driver.run("return document.documentElement.outerHTML")
+            assert driver.run("return getComputedStyle(document.querySelector('.edge')).position") == "fixed"
+            assert driver.run("""const prompt = document.querySelector('.edge').getBoundingClientRect();
+                const article = document.querySelector('#edge-text').getBoundingClientRect();
+                return prompt.left < article.right && prompt.right > article.left &&
+                    prompt.top < article.bottom && prompt.bottom > article.top;""")
+        source = driver.view()
+        content = driver.run("return document.body.innerText")
+        expected_source = base + "/regressions.html" + ("?id=42&page=2&lang=en" if safe_routing else "")
+        assert driver.run("return document.querySelector('main footer a').href") == expected_source
+        html = driver.run("return document.documentElement.outerHTML")
+        for secret in ["TOKEN_SECRET", "PASSWORD_SECRET", "EMAIL_SECRET", "REDIRECT_SECRET", "FRAGMENT_SECRET",
+                       "ID_SECRET", "PAGE_SECRET", "LANG_SECRET"]:
+            assert secret not in html
+        kind = driver.run("return document.querySelector('#view').dataset.kind")
+        if mode in ["signin", "subscribe"]:
+            assert kind == "unavailable"
+            assert "A prompt blocks this page." in content
+            assert "Readable public paragraph." not in content
+        elif mode == "clipped":
+            assert kind == "preview"
+            assert driver.run("return document.querySelector('.label').textContent") == "Preview"
+            assert driver.run("return [...document.querySelectorAll('article p')].map(p => p.textContent)") == ["Readable answer paragraph."]
+            assert all(marker not in content for marker in ["CLIPPED_ANSWER_MARKER", "HIDDEN_ANSWER_MARKER", "SECOND_ANSWER_MARKER"])
+        else:
+            assert kind == "article"
+            assert "Readable public paragraph." in content
+        driver.back_to_source(source)
+        assert driver.run("return document.body.innerHTML") == original
+        assert driver.run("return location.href") == base + path
+        if mode in ["signin", "subscribe"]:
+            assert driver.run("return document.querySelector('.edge').checkVisibility()")
+    print("PASS: non-modal edge access prompts fail closed, CSS-clipped Quora preview, readable/blocked URL privacy, source unchanged", flush=True)
+
+
 def check_view_layout(driver, base):
     original = driver.request("/window/rect")
     driver.request("/window/rect", {"width": 390, "height": 740})
@@ -317,6 +373,7 @@ def main():
             check_board(driver, base)
             check_public_layouts(driver, base)
             check_discussion_and_reference_layouts(driver, base)
+            check_access_clipping_and_privacy(driver, base)
             check_view_layout(driver, base)
         finally:
             if driver.session:

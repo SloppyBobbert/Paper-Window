@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Synthetic access and clipping cases</title>
+<style>
+  body { margin: 20px; font: 16px/24px sans-serif; }
+  .edge { position: fixed; bottom: 0; right: 0; width: 280px; padding: 12px; background: white; border: 2px solid; z-index: 2; }
+</style>
+<main><article><h1>Local reading regression</h1>
+<p>Readable public paragraph.</p>
+<p id="edge-text" style="position: absolute; bottom: 12px; right: 20px; margin: 0">Article text beneath the edge prompt.</p>
+</article></main>
+<script>
+const mode = new URLSearchParams(location.search).get('case');
+if (mode === 'signin' || mode === 'subscribe') {
+  const prompt = document.createElement('div');
+  prompt.className = 'edge';
+  prompt.innerHTML = '<p>' + (mode === 'signin' ? 'Sign in' : 'Subscribe') + ' to continue reading</p><button>Continue</button>';
+  document.body.append(prompt);
+}
+if (mode === 'clipped') {
+  document.querySelector('article').innerHTML = '<h1>Clipped first answer</h1><div class="spacing_log_answer_content" style="height: 65px; overflow: hidden"><p>Readable answer paragraph.</p><p>CLIPPED_ANSWER_MARKER</p><p>HIDDEN_ANSWER_MARKER</p></div><div class="spacing_log_answer_content"><p>SECOND_ANSWER_MARKER</p></div>';
+}
+document.body.dataset.fixtureReady = mode;
+</script>
+</html>

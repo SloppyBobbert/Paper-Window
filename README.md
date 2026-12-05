@@ -39,9 +39,10 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory tests/fixtures
 - **Hacker News:** An [item discussion](https://news.ycombinator.com/item?id=8863) can show the submission text and up to five readable comments. Open the original page to see the full thread.
 - **Stack Overflow:** A [question page](https://stackoverflow.com/questions/231767/what-does-the-yield-keyword-do-in-python) can show the question, code blocks, and one readable answer. Guest View shows the accepted answer first if it is readable. It does not copy comments or open other answer pages.
 - **Wikipedia:** An [article page](https://en.wikipedia.org/wiki/Tabulating_machine) can show text and section headings. Open the original page for images, lists, and references.
+- **MDN:** Public [JavaScript guides](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types) can show the introduction, prose, section headings, and code in reading order. The table of contents and article footer are omitted.
 - **News:** The reading view works with article layouts such as those on NASA Science, AP News, and ProPublica. A recognized sign-in prompt blocks the view. If a site shows a partial article with a clear preview label, the view can show that excerpt. Not all publishers use these layouts.
 
-Guest View uses the active tab. It does not fetch hidden text, dismiss prompts, or request access to all websites. The board and pin views use the included fixtures. Live Pinterest is not supported. If Firefox cannot copy an image without a new network request, Guest View omits it.
+Guest View uses the active tab. It does not fetch hidden text, dismiss prompts, or request access to all websites. Known visible sign-in/subscription prompts fail closed, including fixed edge prompts; this is not universal paywall detection. Original-page links omit fragments and unrecognized query keys; only validated numeric `id`, `page`, `p` and language `lang`/`locale` routing values are retained where supported. This is privacy hardening, not an assurance that every possible sensitive URL is recognized. The board and pin views use the included fixtures. Live Pinterest is not supported. If Firefox cannot copy an image without a new network request, Guest View omits it.
 
 ## Run the checks
 
@@ -51,5 +52,7 @@ npm run build
 npm run lint
 npm test
 ```
+
+For future layouts, first inspect a public page in the browser without signing in or dismissing access gates. Record the public URL, visible reading boundaries, and exclusions, then add a synthetic local fixture and real-toolbar assertions for reading order, visibility, and access prompts. Public browser observations establish what a live layout exposes; fixture verification establishes compiler behavior on that synthetic layout, not continued live-site compatibility. Do not infer live support from a passing fixture alone.
 
 The last command needs Python 3, Firefox, and [geckodriver](https://github.com/mozilla/geckodriver/releases) 0.36 or later. Put `geckodriver` on `PATH` or set `GECKODRIVER` to its path. Set `FIREFOX_BINARY` if geckodriver cannot find Firefox. The test creates a fresh Firefox profile and uses the real toolbar button against local fixtures.

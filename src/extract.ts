@@ -8,7 +8,15 @@ export function extract(): GuestView {
   const question = /^\/questions\/\d+(?:\/[^/]+)?\/?$/.test(location.pathname) ? document.querySelector("#question") : null;
   const wiki = /^\/wiki\/[^/]+\/?$/.test(location.pathname) && document.body.classList.contains("ns-0")
     ? document.querySelector("#mw-content-text > .mw-parser-output") : null;
-  const source = thread ? `${cleanSource}?id=${item}` : question || wiki ? cleanSource : location.href;
+  // Only retain narrowly validated routing values, never arbitrary queries or fragments.
+  const safeQuery = new URLSearchParams();
+  if (!question && !wiki) {
+    for (const [key, value] of new URLSearchParams(location.search)) {
+      if ((["id", "page", "p"].includes(key) && /^\d{1,12}$/.test(value)) ||
+          (["lang", "locale"].includes(key) && /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(value))) safeQuery.set(key, value);
+    }
+  }
+  const source = cleanSource + (safeQuery.size ? `?${safeQuery}` : "");
   const notice = '[data-paywall], [id*="paywall" i], [class*="paywall" i], [data-subscription-gate]';
   const scrollLocked = [document.documentElement, document.body].some((node) => /hidden|clip/.test(getComputedStyle(node).overflowY));
   const blocked = () => ({
@@ -68,11 +76,32 @@ export function extract(): GuestView {
 
   function readingBlocks(root: Element, selector: string, lowerHeadings = false): ViewBlock[] {
     return Array.from(root.querySelectorAll(selector)).flatMap((node) => {
-      if (node.closest(`aside, nav, footer, form, figure, header, ${notice}`)) return [];
+      if (node.closest(`aside, nav, footer, form, figure, header, .article-footer, ${notice}`)) return [];
       const tag = node.tagName === "PRE" ? "pre" : node.matches("h2, h3")
         ? lowerHeadings || node.tagName === "H3" ? "h3" : "h2" : "p";
       const content = text(node, tag === "pre");
       return content.trim() ? [{ tag, text: content }] : [];
+    });
+  }
+
+  // A parent heading is useful only when its section contains readable prose/code.
+  function populatedSections(blocks: ViewBlock[]): ViewBlock[] {
+    return blocks.filter((block, index) => {
+      if (block.tag === "p" || block.tag === "pre") return true;
+      for (const next of blocks.slice(index + 1)) {
+        if (next.tag === "h2" || (block.tag === "h3" && next.tag === "h3")) break;
+        if (next.tag === "p" || next.tag === "pre") return true;
+      }
+      return false;
+    });
+  }
+
+  function hasClippedContent(root: Element): boolean {
+    return [root, ...root.querySelectorAll("*")].some((node) => {
+      const style = getComputedStyle(node);
+      return ((/hidden|clip/.test(style.overflowY) || Number.parseInt(style.webkitLineClamp) > 0) &&
+        node.scrollHeight > node.clientHeight + 1) ||
+        (/hidden|clip/.test(style.overflowX) && node.scrollWidth > node.clientWidth + 1);
     });
   }
 
@@ -117,6 +146,13 @@ export function extract(): GuestView {
     }
   }
 
+  const restriction = /^(subscribe|sign in|log in|register) to (continue(?: reading)?|read (the|this) (full )?(article|story))/i;
+  // Known access prompts can cover text at an edge without modal semantics.
+  if (Array.from(document.querySelectorAll("body *")).some((node) =>
+    getComputedStyle(node).position === "fixed" && visible(node) &&
+    (restriction.test(text(node)) || Array.from(node.querySelectorAll("h2, h3, p, button"))
+      .some((child) => restriction.test(text(child)))))) return blocked();
+
   // A visible modal is a stop signal, not a reason to read the DOM behind it.
   if (document.querySelector("dialog:modal") ||
       Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], #gateway-content'))
@@ -160,7 +196,6 @@ export function extract(): GuestView {
   const article = Array.from((main ?? document).querySelectorAll("article"))
     .find((node) => node.querySelector("h1") && node.querySelector("p")) ?? main;
   const preview = article?.querySelector('[aria-label="Article preview" i]');
-  const restriction = /^(subscribe|sign in|log in|register) to (continue reading|read (the|this) (full )?(article|story))/i;
   if (!preview && (Array.from(document.querySelectorAll(notice)).some((node) => visible(node)) ||
     Array.from((article ?? main ?? document).querySelectorAll('aside, [role="alert"], h2, h3, button'))
       .some((node) => restriction.test(text(node))))) return blocked();
@@ -209,10 +244,26 @@ export function extract(): GuestView {
   if (wiki) {
     if (scrollLocked) return blocked();
     const title = text(document.querySelector("#firstHeading"));
-    const blocks = readingBlocks(wiki, ":scope > p, section > p, .mw-heading > :is(h2, h3)");
+    const blocks = populatedSections(readingBlocks(wiki, ":scope > p, section > p, .mw-heading > :is(h2, h3)"));
     if (!title || !blocks.some((block) => block.tag === "p")) return unavailable();
     const summary = "This view shows article text and headings. Open the original page for images and references.";
     return { kind: "article", source, title, summary, blocks };
+  }
+
+  const mdn = /^\/[a-z]{2}(?:-[A-Z]{2})?\/docs\/[^/]+\/.+/.test(location.pathname)
+    ? document.querySelector("main#content .reference-layout__body") : null;
+  if (mdn) {
+    if (scrollLocked) return blocked();
+    const title = text(document.querySelector("main#content h1"));
+    const intro = document.querySelector("main#content > .layout__header .content-section");
+    const selector = "p, h2, h3, pre";
+    const blocks = populatedSections([
+      ...(intro ? readingBlocks(intro, selector) : []),
+      ...readingBlocks(mdn, selector),
+    ]);
+    if (!title || !blocks.some((block) => block.tag === "p")) return unavailable();
+    return { kind: "article", source, title, blocks,
+      summary: "This view shows guide text and code. Open the original page for the full reference." };
   }
 
   const video = /^\/(@[a-z0-9._-]+)\/video\/\d+\/?$/i.exec(location.pathname);
@@ -254,7 +305,7 @@ export function extract(): GuestView {
     const title = text(document.querySelector("h1"));
     const body = paragraphs(answer);
     if (!title || !body.length || scrollLocked) return unavailable();
-    return { kind: hasReadMore(answer) ? "preview" : "article", source: cleanSource, title, paragraphs: body };
+    return { kind: hasReadMore(answer) || hasClippedContent(answer) ? "preview" : "article", source, title, paragraphs: body };
   }
 
   if (!preview && scrollLocked) return blocked();
