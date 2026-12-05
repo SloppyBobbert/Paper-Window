@@ -6,7 +6,6 @@ A Firefox extension for logged-out visitors interrupted by signup modals on publ
 
 https://github.com/user-attachments/assets/fded5891-6214-46ca-8d01-12592b07f9a1
 
-*Recorded in an automated Firefox 161.0 profile on Instagram, Pinterest, and Reddit.*
 
 ## How it works
 
@@ -33,7 +32,7 @@ npm run release
 
 ## Site behavior
 
-Verified signed-out in desktop Firefox 161.0. Full notes and caveats live in [Supported Sites](https://github.com/SloppyBobbert/Paper-Window/wiki/Supported-Sites).
+Full notes and caveats live in [Supported Sites](https://github.com/SloppyBobbert/Paper-Window/wiki/Supported-Sites).
 
 | Site | Behavior |
 | :--- | :--- |
