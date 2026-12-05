@@ -11,8 +11,8 @@ from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[1]
 MEDIA = ROOT / 'docs/media'
-INK, GREEN, CREAM = '#253d35', '#24523a', '#fcf4db'
-PAPER, CANVAS, MUTED = '#fffcf4', '#eeeade', '#4b6051'
+INK, GREEN, CREAM = '#202124', '#2458b8', '#ffffff'
+PAPER, CANVAS, MUTED = '#ffffff', '#f5f5f6', '#60646c'
 
 
 def svg(w, h, elements):
@@ -48,7 +48,7 @@ def ffmpeg(*args):
 
 
 def badge(x, y, width, label):
-    return rect(x, y, width, 34, '#e1eddf', 17) + text(x + 14, y + 23, label, 15, GREEN, weight=700)
+    return rect(x, y, width, 34, '#e9eef7', 4) + text(x + 14, y + 23, label, 15, GREEN, weight=700)
 
 
 def logo(x, y):
@@ -127,30 +127,25 @@ BOARD = [
 
 
 def stage(shots, work, name, number, item, toolbar):
-    shot, label, title, body, _, highlight = item
-    w, h = 1280, 720
+    shot, label, _, body, _, highlight = item
+    w, h = 1440, 900
     e = rect(0, 0, w, h, INK)
-    e += rect(22, 22, 868, 676, '#14241d', 12)
     source = shots / f'{shot}.png'
     with source.open('rb') as file:
         file.read(16)
         sw, sh = struct.unpack('>II', file.read(8))
-    scale = min(852 / sw, 660 / sh)
+    scale = min(1408 / sw, 792 / sh)
     iw, ih = sw * scale, sh * scale
-    ix, iy = 30 + (852 - iw) / 2, 30 + (660 - ih) / 2
+    ix, iy = 16 + (1408 - iw) / 2, 16 + (792 - ih) / 2
     e += image(source, ix, iy, iw, ih)
     if highlight and toolbar:
         cx = ix + (toolbar['x'] + toolbar['width'] / 2) / toolbar['outerWidth'] * iw
         cy = iy + (toolbar['y'] + toolbar['height'] / 2) / toolbar['outerHeight'] * ih
         radius = max(12, toolbar['width'] / toolbar['outerWidth'] * iw * .78)
         e += f'<circle cx="{cx}" cy="{cy}" r="{radius}" fill="none" stroke="#ffc978" stroke-width="4"/>'
-    e += rect(916, 22, 342, 676, PAPER, 12)
-    e += logo(944, 52) + text(1010, 85, 'PAPER WINDOW', 16, INK, weight=700, spacing=1.4)
-    e += text(944, 148, label, 15, GREEN, weight=700, spacing=1)
-    e += lines(944, 216, title, 34, INK, 'Georgia', 700, 42)
-    e += lines(944, 370, body, 19, MUTED, step=31)
-    e += rect(944, 568, 280, 1, '#c3cbbd')
-    e += lines(944, 604, ['Actual Firefox captures', 'Owned synthetic demo'], 15, MUTED, step=25)
+    e += text(32, 844, label, 16, '#a5a5a5', weight=600, spacing=1)
+    e += text(32, 878, ' '.join(body), 24, CREAM, weight=500)
+    e += text(1180, 844, 'Paper Window', 17, CREAM, weight=600)
     output = work / f'{name}-{number:02}.png'
     render(work, f'{name}-{number:02}', svg(w, h, e), output)
     return output

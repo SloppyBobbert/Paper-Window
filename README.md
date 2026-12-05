@@ -18,11 +18,11 @@ Paper Window is a Firefox extension that turns readable web content into a tempo
 
 From a busy article to a clean reading view. See how Paper Window handles an excerpt and a blocking prompt.
 
-https://github.com/user-attachments/assets/b2a1101e-6b34-44d6-997c-c85d14166210
+https://github.com/user-attachments/assets/92f52b5c-c019-4d2e-ac50-78d32d4699ed
 
 The image board supports dark mode, image enlargement, keyboard controls, and a direct link to the original image post.
 
-https://github.com/user-attachments/assets/af0d5c08-4e87-42a8-bcfc-a3b187ca5b4d
+https://github.com/user-attachments/assets/95004df2-2930-4369-91dd-73593365e944
 
 Both videos use actual Firefox captures from owned synthetic demo pages. [Video transcripts and screenshots](docs/DEMO.md) · [Offline video player](docs/showcase.html) · Download [Guest View MP4](docs/media/01-guest-view.mp4?raw=1) or [image board MP4](docs/media/02-image-board.mp4?raw=1).
 

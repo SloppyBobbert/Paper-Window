@@ -7,20 +7,20 @@
   <title>Paper Window · Offline showcase</title>
   <style>
     * { box-sizing: border-box; }
-    :root { color-scheme: light; --canvas:#eeeade; --paper:#fffcf4; --ink:#253d35; --accent:#24523a; --muted:#4b6051; --line:#c3cbbd; --wash:#e1eddf; font: 16px/1.65 system-ui,sans-serif; background:var(--canvas); color:var(--ink); }
+    :root { color-scheme: light; --canvas:#ffffff; --paper:#ffffff; --ink:#202124; --accent:#2458b8; --muted:#60646c; --line:#dedfe3; --wash:#f5f5f6; font: 16px/1.65 system-ui,sans-serif; background:var(--canvas); color:var(--ink); }
     body { margin:0; }
     a { color:var(--accent); text-underline-offset:.23em; }
-    a:focus-visible, video:focus-visible { outline:3px solid #9a3d20; outline-offset:4px; }
+    a:focus-visible, video:focus-visible { outline:3px solid #2458b8; outline-offset:4px; }
     .wrap { max-width:1160px; margin:auto; padding-inline:clamp(1rem,4vw,3rem); }
     .header { border-bottom:1px solid var(--line); }
     .header .wrap { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; padding-block:1rem; }
-    .brand { display:flex; align-items:center; gap:.65rem; font:700 1.25rem Georgia,serif; text-decoration:none; color:var(--ink); }
+    .brand { display:flex; align-items:center; gap:.65rem; font:650 1.15rem system-ui,sans-serif; text-decoration:none; color:var(--ink); }
     .brand img { width:38px; height:38px; }
     nav { display:flex; flex-wrap:wrap; gap:.9rem; font-size:.86rem; font-weight:650; }
     .eyebrow { display:block; margin:0 0 .65rem; font-size:.75rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
-    h1,h2,h3 { font-family:Georgia,serif; line-height:1.12; letter-spacing:-.035em; }
-    h1 { font-size:clamp(2.55rem,5.2vw,4.5rem); margin:.2rem 0 1rem; text-wrap:balance; }
-    h2 { font-size:clamp(2rem,4vw,3.2rem); margin:0 0 .75rem; }
+    h1,h2,h3 { font-family:system-ui,sans-serif; font-weight:650; line-height:1.2; letter-spacing:-.035em; }
+    h1 { font-size:clamp(2rem,4vw,3.35rem); margin:.2rem 0 1rem; text-wrap:balance; }
+    h2 { font-size:clamp(1.75rem,3vw,2.5rem); margin:0 0 .75rem; }
     h3 { font-size:1.4rem; margin:.15rem 0 .5rem; }
     p { margin:.5rem 0 1rem; }
     .hero { padding-block:clamp(2rem,5vw,4rem); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:clamp(1.3rem,4vw,3.5rem); align-items:center; }
@@ -33,7 +33,7 @@
     .band { border-block:1px solid var(--line); background:var(--paper); }
     .band .wrap { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; padding-block:1.2rem; }
     .metric { display:flex; align-items:baseline; gap:.7rem; }
-    .metric strong { font:700 clamp(1.9rem,4vw,2.65rem) Georgia,serif; color:var(--accent); }
+    .metric strong { font:650 clamp(1.9rem,4vw,2.65rem) system-ui,sans-serif; color:var(--accent); }
     .metric span { font-size:.88rem; color:var(--muted); }
     .section { padding-block:clamp(2.2rem,5vw,4rem); border-bottom:1px solid var(--line); }
     .section-intro { max-width:70ch; color:var(--muted); margin-bottom:1.6rem; }
@@ -44,7 +44,7 @@
     code { overflow-wrap:anywhere; background:var(--wash); padding:.12rem .3rem; border-radius:.2rem; font-size:.85em; }
     .videos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem; }
     .video-card { background:var(--paper); border:1px solid var(--line); border-radius:.65rem; overflow:hidden; }
-    .video-card video { width:100%; aspect-ratio:16/9; display:block; background:var(--ink); }
+    .video-card video { width:100%; aspect-ratio:8/5; display:block; background:var(--ink); }
     .video-card .details { padding:1.2rem; }
     .video-card p { color:var(--muted); font-size:.92rem; }
     .notes { margin:1.2rem 0 0; color:var(--muted); font-size:.88rem; }
