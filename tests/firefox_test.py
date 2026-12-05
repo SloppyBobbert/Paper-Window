@@ -128,8 +128,9 @@ def check_board_and_pin_flow(driver, base):
     driver.press(".cards button", "\ue007")  # Enter
     assert driver.run("return document.querySelector('dialog').matches(':modal')")
     assert until(lambda: driver.run("return document.querySelector('dialog img').naturalWidth")) == 480
-    assert driver.run("return document.activeElement.matches('dialog button')")
-    driver.press("dialog button", "\ue00c")  # Escape
+    assert driver.run("return getComputedStyle(document.querySelector('.lightbox-nav')).display") == "flex"
+    assert driver.run("return document.activeElement === document.querySelector('dialog')")
+    driver.press("dialog", "\ue00c")  # Escape
     assert not driver.run("return document.querySelector('dialog').open")
     assert driver.run("return document.activeElement === document.querySelector('.cards button')")
     assert driver.run("return getComputedStyle(document.activeElement).outlineStyle") == "solid"
@@ -147,6 +148,21 @@ def check_board_and_pin_flow(driver, base):
     links = driver.run("return [...document.querySelectorAll('.actions-row a')].map(a => a.href)")
     assert links == ["https://example.org/recipes/rosemary-crackers", base + "/pin/rosemary/"]
     driver.back_to_source(pin)
+    # Multiline caption extraction preserves <br>, display:block, and <pre> breaks while omitting blurred/clipped children.
+    driver.run("""
+      document.querySelector('[data-caption]').innerHTML =
+        'Line one<br>Line two' +
+        '<span style="display:block">Block one</span><span style="display:block">Block two</span>' +
+        '<pre style="margin:0">Pre one\\nPre two</pre>' +
+        '<span style="filter:blur(4px)">Blurred secret</span>' +
+        '<span style="display:inline-block;overflow:hidden;width:0;height:18px">Clipped secret</span>';
+    """)
+    pin_multiline = driver.view()
+    pin_text = driver.run("return document.querySelector('.pin-caption').innerText")
+    assert "Line one\nLine two\nBlock one\nBlock two\nPre one\nPre two" in pin_text
+    assert "Blurred secret" not in pin_text
+    assert "Clipped secret" not in pin_text
+    driver.back_to_source(pin_multiline)
     driver.request("/window", method="DELETE")
     driver.switch(board_view)
     driver.back_to_source(source)
@@ -154,6 +170,16 @@ def check_board_and_pin_flow(driver, base):
     # Original board page remains untouched.
     assert driver.run("return document.body.innerHTML") == original
     assert driver.run("return !document.querySelector('#promotion').hidden")
+
+    # Single-enlargeable-card board hides lightbox prev/next controls cleanly.
+    driver.run("document.querySelectorAll('main article')[1]?.remove()")
+    single_board = driver.view()
+    driver.press(".cards button", "\ue007")  # Enter
+    assert driver.run("return document.querySelector('dialog').matches(':modal')")
+    assert driver.run("return document.querySelector('.lightbox-nav').hidden")
+    assert driver.run("return getComputedStyle(document.querySelector('.lightbox-nav')).display") == "none"
+    driver.press("dialog", "\ue00c")  # Escape
+    driver.back_to_source(single_board)
 
     # Required sign-in modal refuses extraction cleanly with a Sign-in required state.
     driver.request("/url", {"url": base + "/board.html?required"})
@@ -244,6 +270,7 @@ def check_main_sites_regressions(driver, base):
     driver.click("shreddit-post button")
     source = driver.view()
     assert driver.run("return document.querySelector('#view').dataset.kind") == "article"
+    assert driver.run("return document.querySelector('.kind-tag').textContent") == "Post"
     assert driver.run("return [...document.querySelectorAll('article p')].map(p => p.textContent)") == [
         "Everything is within one arm reach.", "Cleanup takes five minutes."]
     driver.back_to_source(source)
@@ -283,7 +310,8 @@ def check_view_layout(driver, base):
     driver.request("/window/rect", {"width": 390, "height": 740})
     driver.request("/url", {"url": base + "/preview.html"})
     source = driver.view()
-    assert driver.run("return document.querySelector('.source-name').textContent") == "127.0.0.1"
+    assert driver.run("return document.querySelector('#masthead-source').textContent") == "127.0.0.1"
+    assert not driver.run("return !!document.querySelector('.source-name')")
     assert driver.run("return innerWidth === document.documentElement.scrollWidth")
     assert driver.run("return document.querySelector('footer a').getBoundingClientRect().height") >= 44
     background = "return getComputedStyle(document.body).backgroundColor"

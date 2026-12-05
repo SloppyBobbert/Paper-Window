@@ -28,6 +28,7 @@ export type GuestView =
       source: string;
       title: string;
       kindLabel?: string;
+      layout?: "uniform" | "masonry";
       subtitle?: string;
       notice?: string;
       cards: BoardCard[];
@@ -36,6 +37,7 @@ export type GuestView =
       kind: "article" | "preview";
       source: string;
       title: string;
+      kindLabel?: string;
       byline?: string;
       summary?: string;
       paragraphs: string[];

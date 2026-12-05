@@ -70,7 +70,9 @@ function formatPublisherLabel(raw: string | undefined, fallbackHost: string): st
 }
 
 function canEnlarge(image: ViewImage): boolean {
-  return Math.max(image.width ?? 0, image.height ?? 0) >= 400;
+  const w = image.width ?? 0;
+  const h = image.height ?? 0;
+  return w >= 360 || Math.max(w, h) >= 600;
 }
 
 function statusIcon(kind: "signin" | "unavailable", parent: HTMLElement) {
@@ -111,12 +113,6 @@ function render(data: GuestView) {
     const card = add("section", "");
     card.className = "status-card";
     statusIcon(reason, card);
-    if (host) {
-      const meta = add("div", "", card);
-      meta.className = "view-meta";
-      add("span", reason === "signin" ? "Access required" : "Unavailable", meta).className = "kind-tag label";
-      add("span", host, meta).className = "source-name";
-    }
     add("h1", heading, card);
     add("p", data.message, card).className = "notice";
     if (source) {
@@ -145,15 +141,17 @@ function render(data: GuestView) {
 
       const dialog = add("dialog", "", layout);
       dialog.className = "lightbox";
+      dialog.tabIndex = -1;
       const bar = add("header", "", dialog);
       const dialogTitle = add("h2", data.title, bar);
       dialogTitle.id = "pin-lightbox-title";
       dialog.setAttribute("aria-labelledby", dialogTitle.id);
       const controls = add("div", "", bar);
       controls.className = "lightbox-controls";
-      const close = add("button", "Close", controls);
+      const close = add("button", "×", controls);
       close.type = "button";
-      close.className = "action action-compact";
+      close.className = "action action-compact action-icon";
+      close.setAttribute("aria-label", "Close");
       close.addEventListener("click", () => dialog.close());
       const frame = add("div", "", dialog);
       frame.className = "lightbox-stage";
@@ -164,19 +162,24 @@ function render(data: GuestView) {
       dialog.addEventListener("close", () => zoomButton.focus());
       zoomButton.addEventListener("click", () => {
         dialog.showModal();
-        close.focus();
+        dialog.focus();
       });
     }
 
     const details = add("div", "", layout);
     details.className = "pin-details";
-    const meta = add("div", "", details);
-    meta.className = "view-meta";
-    add("span", data.kindLabel || "Pin", meta).className = "kind-tag";
-    if (host) add("span", host, meta).className = "source-name";
+    const kindText = data.kindLabel || "Pin";
+    if (!data.title.toLowerCase().startsWith(kindText.toLowerCase())) {
+      const meta = add("div", "", details);
+      meta.className = "view-meta";
+      add("span", kindText, meta).className = "kind-tag";
+    }
 
     add("h1", data.title, details);
-    if (data.caption) add("p", data.caption, details).className = "pin-caption";
+    if (data.caption) {
+      const captionEl = add("p", data.caption, details);
+      captionEl.className = data.caption.length <= 240 ? "pin-caption pin-caption-short" : "pin-caption";
+    }
 
     const publisher = webUrl(data.publisher);
     const actions = add("div", "", details);
@@ -202,7 +205,6 @@ function render(data: GuestView) {
     const count = data.cards.length;
     const boardLabel = data.kindLabel || "Board";
     add("span", `${boardLabel} · ${count} ${count === 1 ? "item" : "items"}`, meta).className = "kind-tag";
-    if (host) add("span", host, meta).className = "source-name";
     add("h1", data.title, header);
     if (data.subtitle) add("p", data.subtitle, header).className = "subtitle";
     if (data.notice) add("p", data.notice, header).className = "notice";
@@ -212,95 +214,114 @@ function render(data: GuestView) {
     } else {
       const list = add("ul", "");
       list.className = "cards";
+      if (data.layout) list.dataset.layout = data.layout;
 
-      const dialog = add("dialog", "");
-      dialog.className = "lightbox";
-      const bar = add("header", "", dialog);
-      const dialogTitle = add("h2", "Image preview", bar);
-      dialogTitle.id = "image-title";
-      dialog.setAttribute("aria-labelledby", dialogTitle.id);
+      const enlargeableIndices = data.cards
+        .map((card, i) => (canEnlarge(card.image) ? i : -1))
+        .filter((i) => i >= 0);
 
-      const liveStatus = add("span", "", dialog);
-      liveStatus.className = "sr-only";
-      liveStatus.setAttribute("aria-live", "polite");
-
-      const controls = add("div", "", bar);
-      controls.className = "lightbox-controls";
-      const dialogLinkSlot = add("span", "", controls);
-      dialogLinkSlot.className = "lightbox-link-slot";
-      const prevBtn = add("button", "Prev", controls);
-      prevBtn.type = "button";
-      prevBtn.className = "action action-compact";
-      prevBtn.setAttribute("aria-label", "Previous image");
-      const nextBtn = add("button", "Next", controls);
-      nextBtn.type = "button";
-      nextBtn.className = "action action-compact";
-      nextBtn.setAttribute("aria-label", "Next image");
-      const close = add("button", "Close", controls);
-      close.type = "button";
-      close.className = "action action-compact";
-      close.addEventListener("click", () => dialog.close());
-
-      const stage = add("div", "", dialog);
-      stage.className = "lightbox-stage";
-
-      const cards = data.cards;
-      let activeIndex = 0;
+      let dialog: HTMLDialogElement | null = null;
+      let showCard: ((lightboxIdx: number) => void) | null = null;
       const cardButtons: HTMLButtonElement[] = [];
 
-      function showCard(index: number) {
-        activeIndex = (index + cards.length) % cards.length;
-        const card: BoardCard = cards[activeIndex];
-        const label = meaningfulAlt(card.image.alt) || `Image ${activeIndex + 1} of ${cards.length}`;
-        dialogTitle.textContent = label;
-        liveStatus.textContent = `Showing ${label}`;
-        stage.replaceChildren();
-        picture(card.image, stage);
-        dialogLinkSlot.replaceChildren();
-        const pinUrl = webUrl(card.pin);
-        if (pinUrl) outbound(card.linkLabel || "Open pin", pinUrl, dialogLinkSlot, "primary");
-        prevBtn.hidden = cards.length <= 1;
-        nextBtn.hidden = cards.length <= 1;
+      if (enlargeableIndices.length) {
+        dialog = add("dialog", "");
+        dialog.className = "lightbox";
+        dialog.tabIndex = -1;
+        const bar = add("header", "", dialog);
+        const dialogTitle = add("h2", "Image preview", bar);
+        dialogTitle.id = "image-title";
+        dialog.setAttribute("aria-labelledby", dialogTitle.id);
+
+        const liveStatus = add("span", "", dialog);
+        liveStatus.className = "sr-only";
+        liveStatus.setAttribute("aria-live", "polite");
+
+        const controls = add("div", "", bar);
+        controls.className = "lightbox-controls";
+        const dialogLinkSlot = add("span", "", controls);
+        dialogLinkSlot.className = "lightbox-link-slot";
+        const navGroup = add("div", "", controls);
+        navGroup.className = "lightbox-nav";
+        const prevBtn = add("button", "‹", navGroup);
+        prevBtn.type = "button";
+        prevBtn.className = "action action-compact action-icon";
+        prevBtn.setAttribute("aria-label", "Previous image");
+        const nextBtn = add("button", "›", navGroup);
+        nextBtn.type = "button";
+        nextBtn.className = "action action-compact action-icon";
+        nextBtn.setAttribute("aria-label", "Next image");
+        const close = add("button", "×", controls);
+        close.type = "button";
+        close.className = "action action-compact action-icon";
+        close.setAttribute("aria-label", "Close");
+        close.addEventListener("click", () => dialog?.close());
+
+        const stage = add("div", "", dialog);
+        stage.className = "lightbox-stage";
+
+        let activeLightboxIdx = 0;
+
+        showCard = (lightboxIdx: number) => {
+          const total = enlargeableIndices.length;
+          activeLightboxIdx = (lightboxIdx + total) % total;
+          const card: BoardCard = data.cards[enlargeableIndices[activeLightboxIdx]];
+          const label = meaningfulAlt(card.image.alt) || `${activeLightboxIdx + 1} / ${total}`;
+          dialogTitle.textContent = label;
+          liveStatus.textContent = `Showing ${label}`;
+          stage.replaceChildren();
+          picture(card.image, stage);
+          dialogLinkSlot.replaceChildren();
+          const pinUrl = webUrl(card.pin);
+          if (pinUrl) outbound(card.linkLabel || "Open pin", pinUrl, dialogLinkSlot, "primary");
+          navGroup.hidden = total <= 1;
+        };
+
+        prevBtn.addEventListener("click", () => showCard?.(activeLightboxIdx - 1));
+        nextBtn.addEventListener("click", () => showCard?.(activeLightboxIdx + 1));
+
+        dialog.addEventListener("keydown", (event) => {
+          if (enlargeableIndices.length > 1 && event.key === "ArrowLeft") {
+            event.preventDefault();
+            showCard?.(activeLightboxIdx - 1);
+          } else if (enlargeableIndices.length > 1 && event.key === "ArrowRight") {
+            event.preventDefault();
+            showCard?.(activeLightboxIdx + 1);
+          }
+        });
+
+        dialog.addEventListener("click", (event) => {
+          if (event.target === dialog) dialog?.close();
+        });
+
+        dialog.addEventListener("close", () => {
+          cardButtons[activeLightboxIdx]?.focus();
+        });
       }
 
-      prevBtn.addEventListener("click", () => showCard(activeIndex - 1));
-      nextBtn.addEventListener("click", () => showCard(activeIndex + 1));
-
-      dialog.addEventListener("keydown", (event) => {
-        if (cards.length > 1 && event.key === "ArrowLeft") {
-          event.preventDefault();
-          showCard(activeIndex - 1);
-        } else if (cards.length > 1 && event.key === "ArrowRight") {
-          event.preventDefault();
-          showCard(activeIndex + 1);
-        }
-      });
-
-      dialog.addEventListener("click", (event) => {
-        if (event.target === dialog) dialog.close();
-      });
-
-      dialog.addEventListener("close", () => {
-        cardButtons[activeIndex]?.focus();
-      });
-
-      cards.forEach((card, index) => {
+      data.cards.forEach((card, index) => {
         const item = add("li", "", list);
         item.className = "card";
-        const button = add("button", "", item);
-        button.type = "button";
-        const enlarges = canEnlarge(card.image);
-        button.className = enlarges ? "image-button image-button-zoom" : "image-button";
         const label = meaningfulAlt(card.image.alt);
-        const verb = enlarges ? "Enlarge" : "Preview";
-        button.setAttribute("aria-label", `${verb} ${label || `image ${index + 1}`}`);
-        picture(card.image, button);
-        button.addEventListener("click", () => {
-          showCard(index);
-          dialog.showModal();
-          close.focus();
-        });
-        cardButtons.push(button);
+        const lightboxIdx = enlargeableIndices.indexOf(index);
+
+        if (lightboxIdx >= 0 && dialog && showCard) {
+          const button = add("button", "", item);
+          button.type = "button";
+          button.className = "image-button image-button-zoom";
+          button.setAttribute("aria-label", `Enlarge ${label || `image ${index + 1}`}`);
+          picture(card.image, button);
+          button.addEventListener("click", () => {
+            showCard!(lightboxIdx);
+            dialog!.showModal();
+            dialog!.focus();
+          });
+          cardButtons[lightboxIdx] = button;
+        } else {
+          const frame = add("div", "", item);
+          frame.className = "image-frame";
+          picture(card.image, frame);
+        }
 
         const pin = webUrl(card.pin);
         if (label || pin) {
@@ -330,9 +351,9 @@ function render(data: GuestView) {
   header.className = "view-header";
   const meta = add("div", "", header);
   meta.className = "view-meta";
-  add("span", data.kind === "preview" ? "Preview" : "Article", meta).className =
+  const kindLabel = data.kindLabel ?? (data.kind === "preview" ? "Preview" : "Article");
+  add("span", kindLabel, meta).className =
     data.kind === "preview" ? "kind-tag label" : "kind-tag";
-  if (host) add("span", host, meta).className = "source-name";
   add("h1", data.title, header);
   if (data.byline) add("p", data.byline, header).className = "byline";
 

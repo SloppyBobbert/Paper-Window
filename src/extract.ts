@@ -26,8 +26,9 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   const promoSignal = /\b(?:newsletter|sign up|signup|create (?:an? )?account|join for free|discover more ideas|get the best experience|welcome to pinterest|log in to see more|not on pinterest yet|never miss a post|stay in the loop|see photos, videos and more|continue as guest)\b/i;
   const guestControlPattern = /^(?:not now|skip|continue as (?:a )?guest|no thanks|maybe later|close(?:\s+[\w\s]{0,24})?|dismiss(?:\s+[\w\s]{0,24})?)$/i;
 
+  const host = location.hostname.replace(/^www\./, "");
   const signInRequired = (
-    message = "Sign-in is required to view this page. Open the original page to sign in or subscribe.",
+    message = `${host} requires sign-in or a subscription to show this page. Paper Window doesn’t bypass either.`,
   ): GuestView => ({
     kind: "unavailable",
     reason: "signin",
@@ -97,28 +98,90 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     return !!hit && node.contains(hit);
   }
 
-  function text(element: Element | null, ignoreOverlay = false): string {
+  function renderedBlock(el: Element, root: Element): Element {
+    for (let node: Element | null = el; node && node !== root; node = node.parentElement) {
+      if (!/^(?:inline|contents)/i.test(getComputedStyle(node).display)) return node;
+    }
+    return root;
+  }
+
+  function collectText(element: Element | null, ignoreOverlay = false, multiline = false): string {
     if (!element || !visible(element, element.getBoundingClientRect(), ignoreOverlay)) return "";
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const filter = multiline ? NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT : NodeFilter.SHOW_TEXT;
+    const walker = document.createTreeWalker(element, filter);
     const range = document.createRange();
     let result = "";
     let paragraph: Element | null = null;
     while (walker.nextNode()) {
-      const node = walker.currentNode;
-      const parent = node.parentElement;
+      const current = walker.currentNode;
+      if (current instanceof Element) {
+        if (current.tagName === "BR") {
+          const parent = current.parentElement;
+          if (parent && visible(parent, parent.getBoundingClientRect(), ignoreOverlay) &&
+              !current.closest('[hidden], [aria-hidden="true"], [inert]') &&
+              getComputedStyle(current).display !== "none" && result) {
+            result += "\n";
+          }
+        }
+        continue;
+      }
+      const parent = current.parentElement;
       if (!parent || parent.closest("script, style, template")) continue;
-      range.selectNodeContents(node);
+      range.selectNodeContents(current);
       const rects = Array.from(range.getClientRects()).filter((rect) => rect.width > 1);
+      const val = current.nodeValue ?? "";
       if (rects.length && rects.every((rect) => visible(parent, rect, ignoreOverlay))) {
-        const next = parent.closest("p");
-        if (next !== paragraph) result += " ";
-        paragraph = next;
-        result += node.nodeValue;
-      } else if (!rects.length && visible(parent, parent.getBoundingClientRect(), ignoreOverlay) && !node.nodeValue?.trim()) {
-        result += " ";
+        if (multiline) {
+          const next = renderedBlock(parent, element);
+          if (paragraph && next !== paragraph && result && !result.endsWith("\n")) {
+            const pBreak = (next !== element && next.tagName === "P") || (paragraph !== element && paragraph.tagName === "P");
+            result += pBreak ? "\n\n" : "\n";
+          }
+          paragraph = next;
+          const ws = getComputedStyle(parent).whiteSpace;
+          result += /^(?:pre|break-spaces)/i.test(ws) ? val.replace(/\r\n?/g, "\n") : val.replace(/\s+/g, " ");
+        } else {
+          const next = parent.closest("p");
+          if (next !== paragraph) result += " ";
+          paragraph = next;
+          result += val;
+        }
+      } else if (!rects.length && visible(parent, parent.getBoundingClientRect(), ignoreOverlay) && !val.trim()) {
+        if (multiline) {
+          const ws = getComputedStyle(parent).whiteSpace;
+          if (/^(?:pre|break-spaces)/i.test(ws) && val.includes("\n")) {
+            result += val.replace(/\r\n?/g, "\n");
+          } else if (result && !/[\s\n]$/.test(result)) {
+            result += " ";
+          }
+        } else {
+          result += " ";
+        }
       }
     }
-    return result.replace(/\s+/g, " ").trim();
+    if (!multiline) return result.replace(/\s+/g, " ").trim();
+    return result
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .map((line) => line.replace(/[ \t]+/g, " ").trim())
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  function text(element: Element | null, ignoreOverlay = false): string {
+    return collectText(element, ignoreOverlay, false);
+  }
+
+  function multilineText(element: Element | null, ignoreOverlay = false): string {
+    return collectText(element, ignoreOverlay, true);
+  }
+
+  function cleanInstagramAlt(alt: string): string {
+    return alt
+      .replace(/^(?:Photo|Video) by .+? on [A-Z][a-z]+ \d{1,2}, \d{4}\.\s*/i, "")
+      .replace(/May be an? (?:image|illustration|art|photo|graphic|text|meme|cartoon|caricature) of [\s\S]*$/i, "")
+      .trim();
   }
 
   function paragraphs(root: Element | null, byline: Element | null = null, ignoreOverlay = false, selector = "p"): string[] {
@@ -338,7 +401,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         source,
         title,
         image: await copyImage(fixture.querySelector("img")),
-        caption: text(fixture.querySelector("[data-caption]")) || undefined,
+        caption: multilineText(fixture.querySelector("[data-caption]")) || undefined,
         publisher: publisherUrl?.href,
         publisherLabel: text(fixture.querySelector("a[data-publisher]")) || undefined,
       };
@@ -368,9 +431,9 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
 
       const descEl = closeup?.querySelector('[data-test-id="main-pin-description-text"]') ??
         closeup?.querySelector('[data-test-id="CloseupDescriptionContainer"]');
-      let caption = descEl && outsideDialog(descEl) ? text(descEl, ignoreOverlay) : "";
+      let caption = descEl && outsideDialog(descEl) ? multilineText(descEl, ignoreOverlay) : "";
       if (!caption && closeup) {
-        caption = paragraphs(closeup, null, ignoreOverlay).join(" ");
+        caption = paragraphs(closeup, null, ignoreOverlay).join("\n\n");
       }
       if (caption === title) caption = "";
 
@@ -398,7 +461,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       }
 
       if (!availableImage && !caption && !title) {
-        return signInRequired("Sign-in is required to view this pin. Open the original page to sign in.");
+        return signInRequired("pinterest.com requires sign-in to show this pin. Paper Window doesn’t bypass sign-in.");
       }
 
       return {
@@ -420,7 +483,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       const headingEl = Array.from(root.querySelectorAll("h1")).find((h) => outsideDialog(h) && visible(h, h.getBoundingClientRect(), ignoreOverlay)) ?? null;
       const title = text(headingEl, ignoreOverlay);
       if (!title) {
-        return signInRequired("Sign-in is required to view this Pinterest board. Open the original page to sign in.");
+        return signInRequired("pinterest.com requires sign-in to show this board. Paper Window doesn’t bypass sign-in.");
       }
 
       const subtitleEl = headingEl?.parentElement?.querySelector("p, div[data-test-id='board-description']") ??
@@ -470,14 +533,14 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       }
 
       if (!cards.length) {
-        return signInRequired("Sign-in is required to view pins on this board. Open the original page to sign in.");
+        return signInRequired("pinterest.com requires sign-in to show pins on this board. Paper Window doesn’t bypass sign-in.");
       }
 
       const notice = linksWithheld
         ? "Only preview images are available on this board. Open the original page and sign in to view individual pins."
         : undefined;
 
-      return { kind: "board", source: cleanSource, title, subtitle, notice, cards };
+      return { kind: "board", layout: "masonry", source: cleanSource, title, subtitle, notice, cards };
     }
   }
 
@@ -494,22 +557,27 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       const handle = igPostMatch[1] ||
         text(root.querySelector('header a[href^="/"]')) ||
         "Instagram post";
-      const title = handle.startsWith("@") || handle === "Instagram post" ? handle : `@${handle}`;
+      const title = handle === "Instagram post"
+        ? handle
+        : `Post by @${handle.replace(/^@/, "")}`;
 
-      // Instagram renders the post caption in an <h1> or the longest span/div inside the post column.
+      // Instagram renders the post caption in an <h1> or the longest span inside the post column.
       const captionEl = root.querySelector("h1") ??
         Array.from(root.querySelectorAll("span"))
           .filter((el) => outsideDialog(el) && !el.querySelector("button, time, a[href*='/accounts/']") && !el.closest("header, nav, footer"))
-          .map((el) => ({ el, txt: text(el) }))
+          .map((el) => ({ el, txt: multilineText(el) }))
           .filter((item) => item.txt.length >= 20 && !/^(?:Log In|Sign Up|Follow|See more|Like|Comment|Share)/i.test(item.txt) && !/\bFollow\b/.test(item.txt))
           .sort((a, b) => b.txt.length - a.txt.length)[0]?.el ?? null;
-      const rawCaption = text(captionEl);
+      const rawCaption = multilineText(captionEl);
       const caption = rawCaption
-        ? rawCaption.replace(new RegExp(`^${handle.replace(/^@/, "")}\\s+\\d+[smhdw]\\s*`, "i"), "").trim()
+        ? rawCaption
+          .replace(new RegExp(`^${handle.replace(/^@/, "")}\\s+\\d+[smhdw]\\s*`, "i"), "")
+          .replace(/([.!?…)])(#\w+)/g, "$1\n\n$2")
+          .trim()
         : undefined;
 
       if (!availableImage && !caption) {
-        return signInRequired("Sign-in is required to view this Instagram post. Open the original page to sign in.");
+        return signInRequired("instagram.com requires sign-in to show this post. Paper Window doesn’t bypass sign-in.");
       }
 
       return {
@@ -545,18 +613,20 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         if (seen.has(key)) continue;
         const thumbnail = await copyImage(imgEl, false, true);
         if (!thumbnail) continue;
+        thumbnail.alt = cleanInstagramAlt(thumbnail.alt);
         seen.add(key);
         cards.push({ image: thumbnail, pin: key, linkLabel: "Open post" });
         if (cards.length >= 18) break;
       }
 
       if (!cards.length) {
-        return signInRequired("Sign-in is required to view posts on this profile. Open the original page to sign in.");
+        return signInRequired("instagram.com requires sign-in to show posts on this profile. Paper Window doesn’t bypass sign-in.");
       }
 
       return {
         kind: "board",
         kindLabel: "Profile",
+        layout: "uniform",
         source: cleanSource,
         title,
         subtitle,
@@ -591,7 +661,14 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       };
     }
     if (!paras.length) return unavailable();
-    return { kind, source: cleanSource, title, byline, paragraphs: paras };
+    return {
+      kind,
+      kindLabel: kind === "preview" ? "Preview" : "Post",
+      source: cleanSource,
+      title,
+      byline,
+      paragraphs: paras,
+    };
   }
 
   // 8. Public TikTok profile & video caption extraction.
