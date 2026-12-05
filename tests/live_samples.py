@@ -104,6 +104,19 @@ EXPANDED_RANK_SAMPLES = [
 
 
 SUPPLEMENTARY_SAMPLES = [
+    ('Spotify Company', 'https://newsroom.spotify.com/company-info/', 'article'),
+    ('DeepSeek Docs', 'https://api-docs.deepseek.com/', 'article'),
+    ('Docomo Support', 'https://www.docomo.ne.jp/english/support/', 'article'),
+    ('Booking About', 'https://www.booking.com/content/about.html', 'article'),
+    ('Instructure Resources', 'https://www.instructure.com/resources', 'article|headlines'),
+    ('Roblox About', 'https://www.roblox.com/info/about-us', 'article'),
+    ('Amazon UK Help', 'https://www.amazon.co.uk/gp/help/customer/display.html', 'article'),
+    ('Amazon Germany Help', 'https://www.amazon.de/gp/help/customer/display.html', 'article'),
+    ('Indeed Career Advice', 'https://www.indeed.com/career-advice/career-development', 'headlines'),
+    ('Walmart Help', 'https://www.walmart.com/help', 'article'),
+    ('eBay Help', 'https://www.ebay.com/help/home', 'article'),
+    ('Etsy Terms', 'https://www.etsy.com/legal/terms-of-use', 'article'),
+    ('IMDb Press Room', 'https://www.imdb.com/pressroom/', 'article'),
     ('YouTube Channel', 'https://www.youtube.com/@NASA', 'preview'),
     ('Bing Sundial', 'https://www.bing.com/search?q=sundial', 'search'),
     ('Amazon Book', 'https://www.amazon.com/dp/0143127748', 'preview'),

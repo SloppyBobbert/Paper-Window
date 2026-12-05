@@ -83,13 +83,13 @@ Source: [Similarweb worldwide top 100, October 2026](https://www.similarweb.com/
 | 67 | bbc.co.uk | Verified in Firefox: [public UK news index](https://www.bbc.co.uk/news), ten headline links. |
 | 68 | office.com | Verified redirect: [public homepage](https://www.office.com/) led to a Microsoft 365 reading view. |
 | 69 | bbc.com | Verified in Firefox: [public news index](https://www.bbc.com/news), ten headline links. |
-| 70 | docomo.ne.jp | Unavailable: [public English homepage](https://www.docomo.ne.jp/english/) in Firefox. |
+| 70 | docomo.ne.jp | Verified in Firefox: [public English support page](https://www.docomo.ne.jp/english/support/), seven readable paragraphs. Homepage sample returned unavailable. |
 | 71 | disneyplus.com | Unavailable: signed-out public homepage; streaming excluded. |
 | 72 | paypal.com | Verified in Firefox: [public security page](https://www.paypal.com/us/security), not account data or payments. |
 | 73 | ya.ru | Unavailable: public portal in Firefox. |
 | 74 | music.youtube.com | Unavailable: signed-out public homepage; streaming excluded. |
 | 75 | amazon.de | Unavailable: [public product](https://www.amazon.de/dp/B06XW45PMR) in Firefox. |
-| 76 | indeed.com | Unavailable: public job search in Firefox. |
+| 76 | indeed.com | Mixed: [public career advice](https://www.indeed.com/career-advice/career-development) produced a generic article in Firefox. Job search returned unavailable. |
 | 77 | Adult-category domain | Not tested. |
 | 78 | adobe.com | Verified in Firefox: [Photoshop Help](https://helpx.adobe.com/photoshop/get-started.html). |
 | 79 | araplhn.org | Not tested: site purpose and category unverified. |
@@ -98,7 +98,7 @@ Source: [Similarweb worldwide top 100, October 2026](https://www.similarweb.com/
 | 82 | vkvideo.ru | Unavailable: public homepage in Firefox; streaming excluded. |
 | 83 | msn.com | Unavailable: [public news index](https://www.msn.com/en-us/news) in Firefox. |
 | 84 | usps.com | Verified in Firefox: [public letters guide](https://www.usps.com/ship/letters.htm), readable instructions. |
-| 85 | deepseek.com | Unavailable: public homepage in Firefox. |
+| 85 | deepseek.com | Verified in Firefox: [public API documentation](https://api-docs.deepseek.com/), eight readable paragraphs. Homepage sample returned unavailable. |
 | 86 | cricbuzz.com | Blocked: [public news index](https://www.cricbuzz.com/cricket-news) displayed a prompt. |
 | 87 | Adult-category domain | Not tested. |
 | 88 | dcinside.com | Unavailable: public homepage in Firefox. |
