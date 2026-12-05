@@ -568,6 +568,25 @@ def check_supplementary_layouts(driver, base):
     print('PASS: BBC, NPR, Ars headlines and documentation prose/code boundaries', flush=True)
 
 
+def check_reference_layouts(driver, base):
+    package = [['p', 'Use the public package.'], ['h2', 'Example'], ['pre', 'print("paper")']]
+    for path, kind, title, blocks in [
+        ('/dictionary/sundial/', 'preview', 'sundial', [['p', 'An instrument that shows time.']]),
+        ('/wiki/Sundial_definition/', 'preview', 'sundial', [['h2', 'Noun'], ['p', 'An instrument for telling time.'], ['p', 'A clock based on sunlight.']]),
+        ('/project/paper-package/', 'article', 'Paper package', package),
+        ('/package/paper-package/', 'article', 'Paper package', package),
+        ('/search/docs/fundamentals/guide/', 'article', 'Developer guide', [['p', 'Read the public guide.'], ['h2', 'Example'], ['pre', 'print("guide")']]),
+        ('/about/', 'article', 'Public map guide', [['p', 'Read about the map.'], ['h2', 'Local knowledge'], ['p', 'Use public roads.']]),
+    ]:
+        driver.request('/url', {'url': base + path})
+        source = driver.view()
+        assert driver.run("return document.querySelector('#view').dataset.kind") == kind
+        assert driver.run("return document.querySelector('h1').textContent") == title
+        assert driver.run("return [...document.querySelectorAll('main article > *')].map(e => [e.localName,e.textContent])") == blocks
+        driver.back_to_source(source)
+    print('PASS: public dictionary definitions, package readmes and reference document boundaries', flush=True)
+
+
 def check_access_clipping_and_privacy(driver, base):
     sensitive = "&token=TOKEN_SECRET&password=PASSWORD_SECRET&email=EMAIL_SECRET&redirect=REDIRECT_SECRET#FRAGMENT_SECRET"
     cases = [(mode, True) for mode in ["public", "signin", "subscribe", "clipped"]]
@@ -691,6 +710,7 @@ def main():
             check_public_media(driver, base)
             check_international_layouts(driver, base)
             check_supplementary_layouts(driver, base)
+            check_reference_layouts(driver, base)
             check_access_clipping_and_privacy(driver, base)
             check_view_layout(driver, base)
         finally:

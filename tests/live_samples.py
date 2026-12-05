@@ -55,6 +55,17 @@ SAMPLES = [
 
 
 SUPPLEMENTARY_SAMPLES = [
+    ('Merriam-Webster', 'https://www.merriam-webster.com/dictionary/sundial', 'article|preview'),
+    ('Cambridge Dictionary', 'https://dictionary.cambridge.org/dictionary/english/sundial', 'article|preview'),
+    ('Wiktionary', 'https://en.wiktionary.org/wiki/sundial', 'article|preview'),
+    ('PyPI', 'https://pypi.org/project/requests/', 'article|preview'),
+    ('npm', 'https://www.npmjs.com/package/react', 'article|preview'),
+    ('crates.io', 'https://crates.io/crates/serde', 'article|preview'),
+    ('Mozilla Support', 'https://support.mozilla.org/en-US/kb/keyboard-shortcuts-perform-firefox-tasks-quickly', 'article'),
+    ('Apple Support', 'https://support.apple.com/guide/mac-help/welcome/mac', 'article|preview'),
+    ('Google Developers', 'https://developers.google.com/search/docs/fundamentals/seo-starter-guide', 'article'),
+    ('Cloudflare Docs', 'https://developers.cloudflare.com/fundamentals/', 'article'),
+    ('OpenStreetMap', 'https://www.openstreetmap.org/about', 'article'),
     ('NASA Science', 'https://science.nasa.gov/blogs/webb/2024/05/30/nasas-james-webb-space-telescope-finds-most-distant-known-galaxy/', 'article'),
     ('Hacker News', 'https://news.ycombinator.com/item?id=8863', 'preview'),
     ('Stack Overflow', 'https://stackoverflow.com/questions/1789945/how-to-check-whether-a-string-contains-a-substring-in-javascript', 'preview'),

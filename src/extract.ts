@@ -311,9 +311,41 @@ export function extract(): GuestView {
       summary: "This view shows the original issue description. Comments and activity are excluded. Open the original page for the discussion." };
   }
 
+  const dictionary = /^\/dictionary\/[^/]+\/?$/.test(location.pathname) ? document.querySelector('.entry-word-section-container') : null;
+  if (dictionary) {
+    if (scrollLocked) return blocked();
+    const title = text(dictionary.querySelector('h1.hword'));
+    const definitions = Array.from(dictionary.querySelectorAll('.vg .dtText')).map((node) => text(node)).filter(Boolean).slice(0, 5);
+    if (!title || !definitions.length) return unavailable();
+    return { kind: 'preview', source: cleanSource, title, byline: text(dictionary.querySelector('h2')) || undefined,
+      blocks: definitions.map((definition) => ({ tag: 'p', text: definition })),
+      summary: 'This view shows up to five readable definitions. Open the original page for pronunciation and other entries.' };
+  }
+
   if (wiki) {
     if (scrollLocked) return blocked();
     const title = text(document.querySelector("#firstHeading"));
+    const english = wiki.querySelector('.mw-heading2 > h2#English')?.parentElement;
+    if (english && wiki.querySelector('.mw-heading3 > h3:is([id^="Noun"], [id^="Verb"], [id^="Adjective"], [id^="Adverb"])')) {
+      const definitions: ViewBlock[] = [];
+      let part = '';
+      let count = 0;
+      for (let node = english.nextElementSibling; node && !node.matches('.mw-heading2') && count < 5; node = node.nextElementSibling) {
+        if (node.matches('.mw-heading')) {
+          part = text(node.querySelector('h3'));
+          if (!/^(noun|verb|adjective|adverb|pronoun|preposition|conjunction|interjection|determiner|proper noun)$/i.test(part)) part = '';
+        } else if (part && node.matches('ol')) {
+          const entries = Array.from(node.querySelectorAll(':scope > li')).map((entry) => text(entry)).filter(Boolean).slice(0, 5 - count);
+          if (entries.length) {
+            definitions.push({ tag: 'h2', text: part }, ...entries.map((entry) => ({ tag: 'p' as const, text: entry })));
+            count += entries.length;
+            part = '';
+          }
+        }
+      }
+      if (title && count) return { kind: 'preview', source: cleanSource, title, blocks: definitions,
+        summary: 'This view shows up to five readable English definitions and examples. Open the original entry for other languages and details.' };
+    }
     const blocks = populatedSections(readingBlocks(wiki, ":scope > p, section > p, .mw-heading > :is(h2, h3)"));
     if (!title || !blocks.some((block) => block.tag === "p")) return unavailable();
     const summary = "This view shows article text and headings. Open the original page for images and references.";
@@ -458,7 +490,11 @@ export function extract(): GuestView {
   const pythonDoc = /^\/\d+(?:\.\d+)?\/[a-z0-9_-]+\/[a-z0-9_-]+\.html\/?$/i.test(location.pathname) ? document.querySelector('div.body > section') : null;
   const w3Doc = /^\/[a-z0-9_-]+\/[a-z0-9_-]+\.asp\/?$/i.test(location.pathname) ? document.querySelector('#main.w3-col') : null;
   const gfgDoc = /^\/[a-z0-9_-]+\/[a-z0-9_-]+\/?$/i.test(location.pathname) ? document.querySelector('.article--viewer .article--viewer_content') : null;
-  const reference = readme ?? pythonDoc ?? w3Doc ?? gfgDoc;
+  const pypiDoc = /^\/project\/[a-z0-9_.-]+\/?$/i.test(location.pathname) ? document.querySelector('#description .project-description__main') : null;
+  const npmDoc = /^\/package\/(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+\/?$/i.test(location.pathname) ? document.querySelector('article #readme') : null;
+  const googleDoc = /^\/[^/]+\/docs\/.+/.test(location.pathname) ? document.querySelector('article.devsite-article .devsite-article-body') : null;
+  const osmAbout = /^\/about\/?$/.test(location.pathname) ? document.querySelector('#content .content-body .content-inner') : null;
+  const reference = readme ?? pythonDoc ?? w3Doc ?? gfgDoc ?? pypiDoc ?? npmDoc ?? googleDoc ?? osmAbout;
   if (reference) {
     if (scrollLocked) return blocked();
     const title = text(gfgDoc ? gfgDoc.closest('.article--viewer')?.querySelector('h1') ?? null : reference.querySelector('h1'));
