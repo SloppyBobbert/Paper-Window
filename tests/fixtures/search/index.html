@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Bing layout fixture</title>
+<ol id="b_results">
+  <li class="b_algo"><h2><a href="https://example.org/paper">Paper crafts</a></h2><div class="b_caption"><p>Fold a square of paper.<span hidden>HIDDEN_SNIPPET</span></p></div></li>
+  <li class="b_algo"><h2><a href="/ck/a?token=TRACKING_SECRET">A tracked result</a></h2><div class="b_caption"><p>Read this on the search site.</p></div></li>
+  <li class="b_algo" hidden><h2><a href="https://example.org/hidden">HIDDEN_RESULT</a></h2></li>
+  <li class="b_ad"><h2>AD_MARKER</h2></li>
+</ol>
+<script>
+  if (location.search.includes('many=1')) {
+    const list = document.querySelector('#b_results');
+    for (let i = 0; i < 12; i++) list.append(list.firstElementChild.cloneNode(true));
+  }
+</script>
+</html>

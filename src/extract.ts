@@ -301,6 +301,35 @@ export function extract(): GuestView {
       summary: "This view shows guide text and code. Open the original page for the full reference." };
   }
 
+  const bingResults = /^\/search\/?$/.test(location.pathname) ? document.querySelector("#b_results") : null;
+  const duckResults = location.pathname === "/" ? document.querySelector('article[data-testid="result"][data-nrn="result"]') : null;
+  if (bingResults || duckResults) {
+    if (scrollLocked && !duckResults) return blocked();
+    // DuckDuckGo locks body scrolling. In that layout, copy only results on the actual screen.
+    const exposed = (node: Element | null) => {
+      if (!node || !visible(node)) return false;
+      if (!scrollLocked) return true;
+      const rect = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + Math.min(20, rect.width / 2), rect.top + Math.min(8, rect.height / 2));
+      return !!hit && node.contains(hit);
+    };
+    const rows = bingResults ? bingResults.querySelectorAll("li.b_algo") :
+      document.querySelectorAll('article[data-testid="result"][data-nrn="result"]');
+    const results = Array.from(rows).flatMap((row) => {
+      const anchor = row.querySelector(bingResults ? "h2 a" : 'a[data-testid="result-title-a"]');
+      if (!exposed(anchor)) return [];
+      const title = text(anchor);
+      if (!title) return [];
+      const snippetNode = row.querySelector(bingResults ? ".b_caption p" : '[data-result="snippet"]');
+      const snippet = exposed(snippetNode) ? text(snippetNode) || undefined : undefined;
+      const target = link(anchor);
+      const href = target && target.origin !== location.origin && !target.search && !target.hash ? target.href : undefined;
+      return [{ title, snippet, href }];
+    }).slice(0, 10);
+    if (!results.length) return unavailable();
+    return { kind: "search", source: location.origin + "/", title: bingResults ? "Bing search results" : "DuckDuckGo search results", results };
+  }
+
   if (watch) {
     if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId) || scrollLocked ||
         Array.from(document.querySelectorAll('ytd-playability-error-supported-renderers')).some((node) => visible(node))) return unavailable();

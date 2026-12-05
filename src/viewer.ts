@@ -37,7 +37,7 @@ function render(data: GuestView) {
   view.replaceChildren();
   view.dataset.kind = data.kind;
   const source = webUrl(data.source);
-  const kindLabels = { article: "Reading view", preview: "Preview", board: "Image board", pin: "Image post", unavailable: "Unavailable" };
+  const kindLabels = { article: "Reading view", preview: "Preview", search: "Search results", board: "Image board", pin: "Image post", unavailable: "Unavailable" };
   const header = add("header", "");
   header.className = "view-header";
   const meta = add("div", "", header);
@@ -60,6 +60,18 @@ function render(data: GuestView) {
       for (const block of data.blocks) add(block.tag, block.text, article);
     } else {
       for (const paragraph of data.paragraphs) add("p", paragraph, article);
+    }
+  } else if (data.kind === "search") {
+    add("p", "Up to ten readable results. Only direct links without query parameters are included. Return to the original tab for the full search.").className = "notice";
+    const list = add("ol", "");
+    list.className = "results";
+    for (const result of data.results) {
+      const item = add("li", "", list);
+      const heading = add("h2", "", item);
+      const href = webUrl(result.href);
+      if (href) outbound(result.title, href, heading);
+      else heading.textContent = result.title;
+      if (result.snippet) add("p", result.snippet, item);
     }
   } else if (data.kind === "board") {
     if (!data.cards.length) {
@@ -112,7 +124,7 @@ function render(data: GuestView) {
     if (publisher) outbound("Open publisher", publisher);
   }
 
-  if (source) outbound("Open original page", source, add("footer", ""));
+  if (source) outbound(data.kind === "search" ? "Open search site" : "Open original page", source, add("footer", ""));
 }
 
 async function start() {

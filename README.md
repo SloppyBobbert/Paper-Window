@@ -35,6 +35,9 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory tests/fixtures
 
 ## Site coverage
 
+See the [ranked public site coverage record](SITE-COVERAGE.md) for verified samples, blocked pages, and sites not yet tested.
+
+- **Bing and DuckDuckGo:** Search results show up to ten readable titles and snippets as a local list. Direct external links without query parameters are included; tracking links are omitted. On DuckDuckGo, scroll to the regular results before opening Guest View. Search terms are not kept in the source link.
 - **TikTok:** A public profile can show its name, handle, and bio. A video page can show its caption if the visitor can already see it. Guest View does not play video or get past age and sign-in prompts.
 - **YouTube:** A public [video page](https://www.youtube.com/watch?v=aqz-KE-bpKQ) or [channel](https://www.youtube.com/@NASA) can show its visible description as a **Preview**. Guest View does not expand descriptions, download video, retrieve transcripts, or pass access prompts.
 - **Reddit:** An individual text post can show its title, author, and readable paragraphs. Guest View labels collapsed posts **Preview**. Use **Read more** on Reddit to expand the post, then open a new view. Comments are not included.

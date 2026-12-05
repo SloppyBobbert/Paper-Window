@@ -397,6 +397,33 @@ def check_video_and_news_layouts(driver, base):
     print("PASS: video preview, normal description expansion, gate, channel and public news bylines", flush=True)
 
 
+def check_search_results(driver, base):
+    def inspect(path, heading, expected, hrefs):
+        driver.request("/url", {"url": base + path})
+        source = driver.view()
+        assert driver.run("return document.querySelector('#view').dataset.kind") == "search"
+        assert driver.run("return document.querySelector('h1').textContent") == heading
+        assert driver.run("return [...document.querySelectorAll('.results h2')].map(e => e.textContent)") == expected
+        assert driver.run("return [...document.querySelectorAll('.results a')].map(a => a.href)") == hrefs
+        assert driver.run("return document.querySelector('footer a').href") == base + "/"
+        html = driver.run("return document.body.innerHTML")
+        assert all(marker not in html for marker in ['QUERY_SECRET', 'TRACKING_SECRET', 'TEST_SECRET', 'HIDDEN_', 'AD_MARKER'])
+        driver.back_to_source(source)
+
+    inspect("/search/?q=QUERY_SECRET", "Bing search results", ["Paper crafts", "A tracked result"], ["https://example.org/paper"])
+    inspect("/?q=QUERY_SECRET", "DuckDuckGo search results", ["Fold a paper crane", "A link with a query"], ["https://example.org/fold"])
+    driver.request("/url", {"url": base + "/search/?many=1"})
+    source = driver.view()
+    assert driver.run("return document.querySelectorAll('.results li').length") == 10
+    driver.back_to_source(source)
+    driver.request("/url", {"url": base + "/?gate=1"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+    assert not driver.run("return !!document.querySelector('.results')")
+    driver.back_to_source(source)
+    print("PASS: search result order, clean direct links, limited list, omitted queries and blocked page", flush=True)
+
+
 def check_access_clipping_and_privacy(driver, base):
     sensitive = "&token=TOKEN_SECRET&password=PASSWORD_SECRET&email=EMAIL_SECRET&redirect=REDIRECT_SECRET#FRAGMENT_SECRET"
     cases = [(mode, True) for mode in ["public", "signin", "subscribe", "clipped"]]
@@ -507,6 +534,7 @@ def main():
             check_github_issue(driver, base)
             check_discourse_topic(driver, base)
             check_video_and_news_layouts(driver, base)
+            check_search_results(driver, base)
             check_access_clipping_and_privacy(driver, base)
             check_view_layout(driver, base)
         finally:

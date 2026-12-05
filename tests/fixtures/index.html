@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>DuckDuckGo layout fixture</title>
+<style>body { overflow: hidden; }</style>
+<main>
+  <article data-testid="result" data-nrn="result">
+    <h2><a data-testid="result-title-a" href="https://example.org/fold">Fold a paper crane</a></h2>
+    <div data-result="snippet">Start with a square.<span hidden>HIDDEN_SNIPPET</span></div>
+  </article>
+  <article data-testid="result" data-nrn="result">
+    <h2><a data-testid="result-title-a" href="https://example.org/read?token=TEST_SECRET">A link with a query</a></h2>
+  </article>
+  <article data-testid="result" data-nrn="ad"><h2><a data-testid="result-title-a">AD_MARKER</a></h2></article>
+  <article data-testid="result" data-nrn="result" style="margin-top: 200vh"><h2><a data-testid="result-title-a" href="https://example.org/offscreen">HIDDEN_OFFSCREEN_RESULT</a></h2></article>
+</main>
+<dialog><h2>Sign in to continue</h2></dialog>
+<script>if (location.search.includes('gate=1')) document.querySelector('dialog').showModal();</script>
+</html>
