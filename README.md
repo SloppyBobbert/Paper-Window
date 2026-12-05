@@ -89,4 +89,4 @@ PAPER_WINDOW_HEADED=1 PAPER_WINDOW_ADDON=web-ext-artifacts/paper-window.zip npm 
 
 ## License
 
-MIT
+[MIT](LICENSE) — Made for the Chico State 2026 Fall IEEE Hackathon.

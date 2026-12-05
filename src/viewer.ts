@@ -169,7 +169,8 @@ function render(data: GuestView) {
     const details = add("div", "", layout);
     details.className = "pin-details";
     const kindText = data.kindLabel || "Pin";
-    if (!data.title.toLowerCase().startsWith(kindText.toLowerCase())) {
+    const kindPrefix = new RegExp(`^${kindText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+    if (!kindPrefix.test(data.title)) {
       const meta = add("div", "", details);
       meta.className = "view-meta";
       add("span", kindText, meta).className = "kind-tag";

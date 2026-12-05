@@ -163,6 +163,11 @@ def check_board_and_pin_flow(driver, base):
     assert "Blurred secret" not in pin_text
     assert "Clipped secret" not in pin_text
     driver.back_to_source(pin_multiline)
+    # Whole-word kind-tag deduplication: "Pinwheel crackers" keeps "Pin", unlike "Post by ...".
+    driver.run("document.querySelector('h1').textContent = 'Pinwheel crackers'")
+    pin_prefix = driver.view()
+    assert driver.run("return document.querySelector('.pin-details .kind-tag')?.textContent") == "Pin"
+    driver.back_to_source(pin_prefix)
     driver.request("/window", method="DELETE")
     driver.switch(board_view)
     driver.back_to_source(source)
