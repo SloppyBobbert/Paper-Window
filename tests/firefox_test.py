@@ -307,7 +307,53 @@ def check_main_sites_regressions(driver, base):
     assert driver.run("return document.querySelector('#view').dataset.reason") == "signin"
     assert "footbridge" not in driver.run("return document.body.innerText")
     driver.back_to_source(source)
-    print("PASS: Reddit post, TikTok profile, Instagram SVG-close dismissal, and NYT article/gateway", flush=True)
+
+    # Reddit <auth-flow-modal> shadow-DOM close control & X tweet [data-testid="app-bar-close"] dismissal.
+    driver.request("/url", {"url": base + "/r/cooking/comments/galley/"})
+    driver.run("""
+      const modal = document.createElement('auth-flow-modal');
+      modal.setAttribute('style', 'position:fixed;inset:12%;background:white;z-index:99;padding:24px');
+      const sr = modal.attachShadow({mode: 'open'});
+      sr.innerHTML = '<p>Sign Up. By continuing, you agree to our User Agreement.</p><button aria-label="close">Close</button>';
+      sr.querySelector('button').onclick = () => modal.remove();
+      document.body.append(modal);
+    """)
+    assert driver.run("return !!document.querySelector('auth-flow-modal')")
+    driver.click_action()
+    until(lambda: driver.run("return !document.querySelector('auth-flow-modal')"))
+
+    driver.request("/url", {"url": base + "/preview.html"})
+    driver.run("""
+      document.body.innerHTML =
+        '<article data-testid="tweet"><div data-testid="tweetText">Europa Clipper flyby update.</div></article>' +
+        '<div role="dialog" aria-modal="true" style="position:fixed;inset:12%;background:white;padding:24px">' +
+        '<h2>Join X today</h2><button data-testid="app-bar-close" aria-label="Close" onclick="this.parentElement.remove()">X</button></div>';
+    """)
+    driver.click_action()
+    until(lambda: driver.run("return !document.querySelector('[role=dialog]')"))
+    driver.run("history.replaceState(null, '', '/NASA/status/123456789')")
+    x_source = driver.view()
+    assert driver.run("return document.querySelector('h1').textContent") == "Post by @NASA"
+    assert "Europa Clipper flyby update." in driver.run("return document.body.innerText")
+    driver.back_to_source(x_source)
+
+    # 2026 X <article> without data-testid="tweetText" + "Reply to join the conversation. Once you join X..." modal.
+    driver.request("/url", {"url": base + "/preview.html"})
+    driver.run("""
+      document.body.innerHTML =
+        '<main><article data-testid="tweet"><p>NASA<br>@NASA<br>Hubble galaxy view.</p><p>View media</p></article></main>' +
+        '<div role="dialog" aria-modal="true" style="position:fixed;inset:12%;background:white;padding:24px">' +
+        '<h2>Reply to join the conversation.</h2><p>Once you join X, you can respond.</p>' +
+        '<button type="button" aria-label="Close" onclick="this.parentElement.remove()"></button></div>';
+    """)
+    driver.click_action()
+    until(lambda: driver.run("return !document.querySelector('[role=dialog]')"))
+    driver.run("history.replaceState(null, '', '/NASA/status/987654321')")
+    x_modern = driver.view()
+    assert driver.run("return document.querySelector('h1').textContent") == "Post by @NASA"
+    assert "Hubble galaxy view." in driver.run("return document.body.innerText")
+    driver.back_to_source(x_modern)
+    print("PASS: Reddit post, TikTok profile, X tweet, Instagram SVG-close dismissal, and NYT article/gateway", flush=True)
 
 
 def check_view_layout(driver, base):

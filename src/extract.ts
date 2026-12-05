@@ -16,14 +16,15 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   const isInstagram = /(?:^|\.)instagram\.com$/i.test(location.hostname);
   const isReddit = /(?:^|\.)reddit\.com$/i.test(location.hostname);
   const isTikTok = /(?:^|\.)tiktok\.com$/i.test(location.hostname);
+  const isX = /(?:^|\.)(?:x|twitter)\.com$/i.test(location.hostname);
 
   const paywallSelector = '[data-paywall], [id*="paywall" i], [class*="paywall" i], [data-subscription-gate], #gateway-content';
-  const dialogSelector = 'dialog[open], [role="dialog"], [aria-modal="true"], #gateway-content';
+  const dialogSelector = 'dialog[open], [role="dialog"], [aria-modal="true"], #gateway-content, auth-flow-modal, #login-modal';
   const scrollLocked = [document.documentElement, document.body]
     .some((node) => /hidden|clip/.test(getComputedStyle(node).overflowY));
 
   const hardRestriction = /\b(?:subscribe|sign in|log in|register|sign up)\s+to\s+(?:continue(?:\s+reading)?|read\s+(?:the|this)\s+(?:full\s+)?(?:article|story))|\b(?:paywall|subscription\s+required|members\s+only|confirm your age)\b/i;
-  const promoSignal = /\b(?:newsletter|sign up|signup|create (?:an? )?account|join for free|discover more ideas|get the best experience|welcome to pinterest|log in to see more|not on pinterest yet|never miss a post|stay in the loop|see photos, videos and more|continue as guest)\b/i;
+  const promoSignal = /\b(?:newsletter|sign up|signup|create (?:an? )?account|join for free|discover more ideas|get the best experience|welcome to pinterest|log in to see more|not on pinterest yet|never miss a post|stay in the loop|see photos, videos and more|continue as guest|continue with phone|user agreement|join x today|don['’]t miss what['’]s happening|once you join x|reply to join the conversation|join the conversation|log in to tiktok)\b/i;
   const guestControlPattern = /^(?:not now|skip|continue as (?:a )?guest|no thanks|maybe later|close(?:\s+[\w\s]{0,24})?|dismiss(?:\s+[\w\s]{0,24})?)$/i;
 
   const host = location.hostname.replace(/^www\./, "");
@@ -49,7 +50,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   let promptRegions: Element[] = [];
 
   function outsideDialog(element: Element): boolean {
-    return !element.closest('dialog, [role="dialog"], [aria-modal="true"], [data-test-id="fullPageSignupModal"], [data-test-id="giftWrap"]');
+    return !element.closest('dialog, [role="dialog"], [aria-modal="true"], [data-test-id="fullPageSignupModal"], [data-test-id="giftWrap"], auth-flow-modal, #login-modal');
   }
 
   function exposed(element: Element, rect: DOMRect): boolean {
@@ -94,8 +95,11 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     if (!node || !visible(node, node.getBoundingClientRect(), true)) return false;
     const rect = node.getBoundingClientRect();
     if (rect.top < 0 || rect.left < 0 || rect.bottom > innerHeight || rect.right > innerWidth) return false;
-    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-    return !!hit && node.contains(hit);
+    const root = node.getRootNode();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = root instanceof ShadowRoot ? root.elementFromPoint(x, y) : document.elementFromPoint(x, y);
+    return !!hit && (node.contains(hit) || hit === node);
   }
 
   function renderedBlock(el: Element, root: Element): Element {
@@ -141,8 +145,8 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
           const ws = getComputedStyle(parent).whiteSpace;
           result += /^(?:pre|break-spaces)/i.test(ws) ? val.replace(/\r\n?/g, "\n") : val.replace(/\s+/g, " ");
         } else {
-          const next = parent.closest("p");
-          if (next !== paragraph) result += " ";
+          const next = renderedBlock(parent, element);
+          if (paragraph && next !== paragraph && result && !/\s$/.test(result)) result += " ";
           paragraph = next;
           result += val;
         }
@@ -298,7 +302,8 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
 
   function isPromotionalPrompt(node: Element): boolean {
     if (node.id === "gateway-content") return false;
-    const raw = (node instanceof HTMLElement ? node.innerText : node.textContent) ?? "";
+    const shadow = node.shadowRoot?.textContent ?? "";
+    const raw = (((node instanceof HTMLElement ? node.innerText : node.textContent) ?? "") + " " + shadow).trim();
     const content = (text(node, true) || raw).replace(/\s+/g, " ").trim();
     return promoSignal.test(content) && !hardRestriction.test(content);
   }
@@ -313,9 +318,17 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     return signInRequired();
   }
 
-  // 2. Visible dialogs & modals: prioritize clicking explicit guest/dismiss controls on promotional prompts.
+  // 2. Visible dialogs & modals: ignore tiny non-modal tooltips, prioritize clicking guest/dismiss controls.
   const prompts = Array.from(document.querySelectorAll(dialogSelector))
-    .filter((node) => visible(node, node.getBoundingClientRect(), true));
+    .filter((node) => {
+      if (!visible(node, node.getBoundingClientRect(), true)) return false;
+      const rect = node.getBoundingClientRect();
+      if (node.getAttribute("role") === "dialog" && node.getAttribute("aria-modal") !== "true" &&
+          rect.width < 220 && rect.height < 100 && !hardRestriction.test(text(node, true))) {
+        return false;
+      }
+      return true;
+    });
 
   let pinterestModalActive = false;
 
@@ -325,14 +338,18 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     }
 
     const guestControl = prompts
-      .flatMap((prompt) => Array.from(prompt.querySelectorAll('button, [role="button"]')))
+      .flatMap((prompt) => [
+        ...Array.from(prompt.querySelectorAll('button, [role="button"], [data-e2e="modal-close-inner-button"], [data-testid="app-bar-close"]')),
+        ...Array.from(prompt.shadowRoot?.querySelectorAll('button, [role="button"], [data-e2e="modal-close-inner-button"], [data-testid="app-bar-close"]') ?? []),
+      ])
       .find((button) => {
         if (!onScreen(button)) return false;
         if (button instanceof HTMLButtonElement && button.form && button.type === "submit" && button.form.method !== "dialog") {
           return false;
         }
         const label = controlLabel(button);
-        return guestControlPattern.test(label) && !/\b(?:sign in|log in|sign up)\b/i.test(label);
+        return (guestControlPattern.test(label) && !/\b(?:sign in|log in|sign up)\b/i.test(label)) ||
+          button.matches('[data-e2e="modal-close-inner-button"], [data-testid="app-bar-close"]');
       });
 
     if (guestControl instanceof HTMLElement) {
@@ -675,11 +692,11 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   const ttVideo = /^\/(@[a-z0-9._-]+)\/video\/\d+\/?$/i.exec(location.pathname);
   if (ttVideo) {
     const captionNode = Array.from(document.querySelectorAll('[data-e2e="video-desc"], [data-e2e="browse-video-desc"]'))
-      .find((node) => onScreen(node));
+      .find((node) => visible(node));
     const captionText = text(captionNode ?? null);
     if (!captionText) return unavailable();
     const creator = Array.from(document.querySelectorAll(`a[href="/${ttVideo[1]}"]`)).map((node) => text(node)).find(Boolean);
-    return { kind: "article", source: cleanSource, title: creator || ttVideo[1], paragraphs: [captionText] };
+    return { kind: "article", kindLabel: "Video", source: cleanSource, title: creator || ttVideo[1], paragraphs: [captionText] };
   }
   if ((isTikTok || document.querySelector('[data-e2e="user-title"]')) && /^\/@[a-z0-9._-]+\/?$/i.test(location.pathname)) {
     const title = text(document.querySelector('[data-e2e="user-title"]'));
@@ -693,6 +710,58 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         byline: sub ? `@${sub.replace(/^@/, "")}` : undefined,
         paragraphs: bio ? [bio] : [],
       };
+    }
+  }
+
+  // 8b. Public X / Twitter post & profile extraction.
+  const extractXTweetText = (tweet: Element): string => {
+    const legacy = multilineText(tweet.querySelector('[data-testid="tweetText"]'));
+    if (legacy) return legacy;
+    return multilineText(tweet)
+      .replace(/^.+\n@[a-z0-9_]+(?:\n+(?:·\s*)?(?:[A-Za-z]{3}\s+\d{1,2}(?:,\s*\d{4})?|\d+[smhdw]))?\n+/i, "")
+      .replace(/(?:\s+|\n+)(?:View media|ALT\b[\s\S]*|\d{1,2}:\d{2}\s*[AP]M\s*·[\s\S]*)$/i, "")
+      .trim();
+  };
+
+  if (isX || document.querySelector('article[data-testid="tweet"]')) {
+    const tweets = Array.from(document.querySelectorAll('article[data-testid="tweet"], main article'))
+      .filter((node) => outsideDialog(node) && visible(node));
+    const statusMatch = /^\/([a-z0-9_]{1,20})\/status\/\d+/i.exec(location.pathname);
+    if (statusMatch && tweets.length) {
+      const tweet = tweets[0];
+      const handle = statusMatch[1];
+      const title = `Post by @${handle}`;
+      const caption = extractXTweetText(tweet) || undefined;
+      const imgEl = tweet.querySelector('[data-testid="tweetPhoto"] img') ??
+        Array.from(tweet.querySelectorAll("img"))
+          .find((img) => outsideDialog(img) && img.naturalWidth >= 180 && !/profile_images/i.test(img.currentSrc || img.src)) ?? null;
+      const copiedImg = imgEl instanceof HTMLImageElement ? await copyImage(imgEl, false, true) : undefined;
+      if (copiedImg) {
+        return { kind: "pin", kindLabel: "Post", source: cleanSource, title, image: copiedImg, caption };
+      }
+      if (caption) {
+        return { kind: "article", kindLabel: "Post", source: cleanSource, title, paragraphs: caption.split("\n\n").filter(Boolean) };
+      }
+    }
+    const profileMatch = /^\/([a-z0-9_]{1,20})\/?$/i.exec(location.pathname);
+    if (profileMatch && !/^(?:home|explore|notifications|messages|search|settings|i)$/i.test(profileMatch[1])) {
+      const handle = profileMatch[1];
+      const displayName = text(document.querySelector('[data-testid="UserName"] h1, [data-testid="UserName"] span, main h1'));
+      const bio = text(document.querySelector('[data-testid="UserDescription"]'));
+      const tweetTexts = tweets
+        .slice(0, 12)
+        .map((tweet) => extractXTweetText(tweet))
+        .filter(Boolean);
+      const paras = [bio, ...tweetTexts].filter(Boolean);
+      if (paras.length) {
+        return {
+          kind: "article",
+          kindLabel: "Profile",
+          source: cleanSource,
+          title: displayName && displayName !== `@${handle}` ? `${displayName} (@${handle})` : `@${handle}`,
+          paragraphs: paras,
+        };
+      }
     }
   }
 
