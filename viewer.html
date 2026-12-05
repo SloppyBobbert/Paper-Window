@@ -6,8 +6,16 @@
     <title>Guest View — Paper Window</title>
   </head>
   <body>
-    <header class="masthead"><span>Paper Window</span><span>Guest View</span></header>
-    <main id="view" aria-busy="true"></main>
+    <header class="masthead">
+      <span class="wordmark">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 7h18v18H7zM16 7v18M7 16h18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+        </svg>
+        <span>Paper Window<small>Guest View</small></span>
+      </span>
+      <span class="local-tag">Local view</span>
+    </header>
+    <main id="view" class="sheet" aria-busy="true"><p class="loading" role="status">Opening Guest View…</p></main>
     <script type="module" src="/src/viewer.ts"></script>
   </body>
 </html>

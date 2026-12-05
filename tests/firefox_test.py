@@ -50,9 +50,14 @@ class Driver:
     def switch(self, handle):
         self.request("/window", {"handle": handle})
 
+    def element(self, selector):
+        return next(iter(self.request("/element", {"using": "css selector", "value": selector}).values()))
+
     def click(self, selector):
-        element = next(iter(self.request("/element", {"using": "css selector", "value": selector}).values()))
-        self.request(f"/element/{element}/click", {})
+        self.request(f"/element/{self.element(selector)}/click", {})
+
+    def press(self, selector, key):
+        self.request(f"/element/{self.element(selector)}/value", {"text": key})
 
     def new_window(self, previous):
         handle = until(lambda: next((h for h in self.request("/window/handles") if h not in previous), None))
@@ -108,7 +113,8 @@ def check_restricted_pages(driver, base):
 
     driver.request("/url", {"url": base + "/preview.html"})
     source = driver.view()
-    assert driver.run("return document.querySelector('main > p').textContent") == "Preview"
+    assert driver.run("return document.querySelector('.label').textContent") == "Preview"
+    assert "excerpt" in driver.run("return document.querySelector('main > .notice').textContent")
     assert driver.run("return [...document.querySelectorAll('article p')].map(p => p.textContent)") == [
         "Work on the east pier starts Friday."]
     assert driver.run("return document.querySelector('main a').href") == base + "/preview.html"
@@ -121,14 +127,17 @@ def check_board(driver, base):
     source = driver.view()
     assert driver.run("return document.querySelector('h1').textContent") == "Holiday appetizers"
     assert driver.run("return [...document.querySelectorAll('.cards img')].map(i => i.alt)") == [
-        "Rosemary crackers", "Unlinked appetizer"]
+        "Rosemary crackers", "Cranberry tartlets"]
     assert driver.run("return [...document.querySelectorAll('.cards a')].map(a => [a.textContent, a.href])") == [
         ["Open pin", base + "/pin/rosemary/"]]
-    driver.click(".cards button")
+    driver.press(".cards button", "\ue007")  # Enter
     assert driver.run("return document.querySelector('dialog').matches(':modal')")
     assert until(lambda: driver.run("return document.querySelector('dialog img').naturalWidth")) == 480
-    driver.click("dialog button")
+    assert driver.run("return document.activeElement.matches('dialog button')")
+    driver.press("dialog button", "\ue00c")  # Escape
     assert not driver.run("return document.querySelector('dialog').open")
+    assert driver.run("return document.activeElement === document.querySelector('.cards button')")
+    assert driver.run("return getComputedStyle(document.activeElement).outlineStyle") == "solid"
 
     previous = driver.request("/window/handles")
     driver.click(".cards a")
@@ -201,6 +210,25 @@ def check_public_layouts(driver, base):
     print("PASS: Reddit expansion, Quora first answer, TikTok caption, news body and gates", flush=True)
 
 
+def check_view_layout(driver, base):
+    original = driver.request("/window/rect")
+    driver.request("/window/rect", {"width": 390, "height": 740})
+    driver.request("/url", {"url": base + "/preview.html"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('.source-name').textContent") == "127.0.0.1"
+    assert driver.run("return innerWidth === document.documentElement.scrollWidth")
+    assert driver.run("return document.querySelector('footer a').getBoundingClientRect().height") >= 44
+    background = "return getComputedStyle(document.querySelector('main')).backgroundColor"
+    driver.run("document.documentElement.style.colorScheme = 'light'")
+    light = driver.run(background)
+    driver.run("document.documentElement.style.colorScheme = 'dark'")
+    assert driver.run(background) != light
+    assert driver.run("return innerWidth === document.documentElement.scrollWidth")
+    driver.back_to_source(source)
+    driver.request("/window/rect", original)
+    print("PASS: narrow view, theme palettes, source label, and large link target", flush=True)
+
+
 def main():
     executable = os.environ.get("GECKODRIVER") or shutil.which("geckodriver")
     if not executable:
@@ -240,6 +268,7 @@ def main():
             check_restricted_pages(driver, base)
             check_board(driver, base)
             check_public_layouts(driver, base)
+            check_view_layout(driver, base)
         finally:
             if driver.session:
                 driver.request("", method="DELETE")

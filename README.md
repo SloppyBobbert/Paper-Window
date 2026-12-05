@@ -16,7 +16,7 @@ npm run build
 3. Select `dist/manifest.json`.
 4. Open a web page and click **Open Guest View** in the toolbar. If the button is not in the toolbar, find it in the Extensions menu.
 
-The view does not keep a saved copy. To open it again after a reload, click the button on the source page.
+Guest View uses the light or dark color setting from Firefox. The view does not keep a saved copy. To open it again after a reload, click the button on the source page.
 
 ## Run the demo
 
@@ -28,7 +28,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory tests/fixtures
 
 1. Open the [NASA Science article](https://science.nasa.gov/blogs/webb/2024/05/30/nasas-james-webb-space-telescope-finds-most-distant-known-galaxy/) and click the toolbar button. If the live page changes or is not available, use the [article fixture](http://127.0.0.1:8765/article.html).
 2. Open the [excerpt fixture](http://127.0.0.1:8765/preview.html). Click the button. The view shows one paragraph and the **Preview** label.
-3. Open the [board fixture](http://127.0.0.1:8765/board.html). Click the button. Enlarge the cracker image, close it, and select **Open pin**. Click the toolbar button on the pin to see its caption and image. The example publisher link does not lead to a real recipe.
+3. Open the [board fixture](http://127.0.0.1:8765/board.html). Click the button. Select **Enlarge** on the cracker image. Press **Esc** or select **Close image**, then select **Open pin**. Click the toolbar button on the pin to see its caption and image. The example publisher link does not lead to a real recipe.
 4. To show the prompt check, open the [newsletter fixture](http://127.0.0.1:8765/article.html?newsletter). The add-on does not copy the article while the prompt is open. Select **Not now** on the source page and try again.
 
 ## Site coverage

@@ -12,13 +12,18 @@ function add<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-function outbound(label: string, href: string | undefined, parent: HTMLElement = view) {
+function webUrl(href: string | undefined): URL | undefined {
   const url = href && URL.parse(href);
-  if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password) return;
+  if (url && ["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url;
+}
+
+function outbound(label: string, url: URL, parent: HTMLElement = view) {
   const anchor = add("a", label, parent);
+  anchor.className = "action";
   anchor.href = url.href;
   anchor.target = "_blank";
   anchor.rel = "noopener noreferrer";
+  return anchor;
 }
 
 function picture(data: ViewImage, parent: HTMLElement) {
@@ -29,51 +34,79 @@ function picture(data: ViewImage, parent: HTMLElement) {
 }
 
 function render(data: GuestView) {
+  view.replaceChildren();
+  view.dataset.kind = data.kind;
+  const source = webUrl(data.source);
+  const kindLabels = { article: "Reading view", preview: "Preview", board: "Image board", pin: "Image post", unavailable: "Unavailable" };
+  const header = add("header", "");
+  header.className = "view-header";
+  const meta = add("div", "", header);
+  meta.className = "view-meta";
+  add("span", kindLabels[data.kind], meta).className = data.kind === "preview" ? "kind-tag label" : "kind-tag";
+  if (source) add("span", source.hostname, meta).className = "source-name";
+  const title = data.kind === "unavailable" ? "Guest View unavailable" : data.title;
+  add("h1", title, header);
+  document.title = `${title} — Paper Window`;
+
   if (data.kind === "unavailable") {
-    add("h1", "Guest View unavailable");
-    add("p", data.message);
-    outbound("Open original page", data.source);
-    return;
-  }
-
-  if (data.kind === "preview") add("p", "Preview").className = "label";
-  add("h1", data.title);
-  document.title = `${data.title} — Guest View`;
-
-  if (data.kind === "article" || data.kind === "preview") {
-    if (data.byline) add("p", data.byline).className = "byline";
+    add("p", data.message).className = "notice";
+  } else if (data.kind === "article" || data.kind === "preview") {
+    if (data.byline) add("p", data.byline, header).className = "byline";
+    if (data.kind === "preview") add("p", "This view shows an excerpt. Open the original page for more.").className = "notice";
     const article = add("article", "");
     for (const paragraph of data.paragraphs) add("p", paragraph, article);
   } else if (data.kind === "board") {
-    if (!data.cards.length) add("p", "No images could be copied from this board.");
-    const list = add("ul", "");
-    list.className = "cards";
-    if (data.cards.length) {
+    if (!data.cards.length) {
+      add("p", "No images could be copied from this board.").className = "notice";
+    } else {
+      const list = add("ul", "");
+      list.className = "cards";
       const dialog = add("dialog", "");
-      dialog.setAttribute("aria-label", "Enlarged image");
-      const close = add("button", "Close image", dialog);
+      const bar = add("header", "", dialog);
+      const dialogTitle = add("h2", "Enlarged image", bar);
+      dialogTitle.id = "image-title";
+      dialog.setAttribute("aria-labelledby", dialogTitle.id);
+      const close = add("button", "Close image", bar);
+      close.className = "action";
       close.addEventListener("click", () => dialog.close());
       const enlarged = add("div", "", dialog);
       for (const card of data.cards) {
         const item = add("li", "", list);
         const button = add("button", "", item);
+        button.className = "image-button";
         button.setAttribute("aria-label", `Enlarge ${card.image.alt || "image"}`);
         picture(card.image, button);
+        add("span", "Enlarge", button).className = "image-action";
         button.addEventListener("click", () => {
           enlarged.replaceChildren();
           picture(card.image, enlarged);
           dialog.showModal();
         });
-        outbound("Open pin", card.pin, item);
+        const pin = webUrl(card.pin);
+        if (card.image.alt || pin) {
+          const details = add("div", "", item);
+          details.className = "card-details";
+          if (card.image.alt) add("p", card.image.alt, details);
+          if (pin) {
+            const anchor = outbound("Open pin", pin, details);
+            if (card.image.alt) anchor.setAttribute("aria-label", `Open pin: ${card.image.alt}`);
+          }
+        }
       }
     }
   } else if (data.kind === "pin") {
-    if (data.image) picture(data.image, view);
-    if (data.caption) add("p", data.caption);
-    outbound("Open publisher", data.publisher);
+    if (data.image) {
+      const figure = add("figure", "");
+      picture(data.image, figure);
+      if (data.caption) add("figcaption", data.caption, figure);
+    } else if (data.caption) {
+      add("p", data.caption);
+    }
+    const publisher = webUrl(data.publisher);
+    if (publisher) outbound("Open publisher", publisher);
   }
 
-  outbound("Open original page", data.source, add("footer", ""));
+  if (source) outbound("Open original page", source, add("footer", ""));
 }
 
 async function start() {
@@ -86,7 +119,6 @@ async function start() {
     history.replaceState(null, "", location.pathname);
     render((record[key] as GuestView | undefined) ?? empty);
   } catch {
-    view.replaceChildren();
     render(empty);
   } finally {
     view.removeAttribute("aria-busy");
