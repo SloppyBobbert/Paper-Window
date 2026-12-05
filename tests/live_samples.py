@@ -118,7 +118,7 @@ SUPPLEMENTARY_SAMPLES = [
     ('PyPI', 'https://pypi.org/project/requests/', 'article|preview'),
     ('npm', 'https://www.npmjs.com/package/react', 'article|preview'),
     ('crates.io', 'https://crates.io/crates/serde', 'article|preview'),
-    ('Mozilla Support', 'https://support.mozilla.org/en-US/kb/keyboard-shortcuts-perform-firefox-tasks-quickly', 'article'),
+    ('Mozilla Support', 'https://support.mozilla.org/en-US/kb/keyboard-shortcuts-perform-firefox-tasks-quickly', 'restricted'),
     ('Apple Support', 'https://support.apple.com/guide/mac-help/welcome/mac', 'article|preview'),
     ('Google Developers', 'https://developers.google.com/search/docs/fundamentals/seo-starter-guide', 'article'),
     ('Cloudflare Docs', 'https://developers.cloudflare.com/fundamentals/', 'article'),
@@ -165,6 +165,7 @@ def check_live_samples(driver):
                 # Some sites continue loading optional resources after the public content appears.
                 pass
             attempt = 0
+            restricted = False
             while True:
                 active = driver.run('return {origin:location.origin,host:location.hostname,path:location.pathname}')
                 driver.view()
@@ -180,10 +181,18 @@ def check_live_samples(driver):
                     sourceOrigin: source?.origin,
                     sourcePath: source?.pathname
                 }""")
+                source_origin = result.pop('sourceOrigin', None)
+                source_path = result.pop('sourcePath', None)
+                # Firefox does not permit extension scripts on this Mozilla domain.
+                restricted = (expected == 'restricted' and active['host'] == 'support.mozilla.org' and
+                    result['kind'] == 'unavailable' and not result.get('host') and not source_origin and not source_path and
+                    result.get('notice') == 'Guest View could not read this tab. Open a web page and try again.')
+                if restricted:
+                    break
                 expected_paths = {'/'} if result['kind'] == 'search' else {active['path']}
                 if product := re.search(r'(?:^|/)dp/([a-z0-9]{10})(?:/|$)', active['path'], re.I):
                     expected_paths.add('/dp/' + product[1].upper())
-                if result.get('host') != active['host'] or result.pop('sourceOrigin', None) != active['origin'] or result.pop('sourcePath', None) not in expected_paths:
+                if result.get('host') != active['host'] or source_origin != active['origin'] or source_path not in expected_paths:
                     raise AssertionError('Guest View source does not match the active page')
                 if name != 'DuckDuckGo' or attempt == 3 or result.get('notice') != 'No supported, readable article or post was found on this page.':
                     break
@@ -193,7 +202,7 @@ def check_live_samples(driver):
                 attempt += 1
             matches = result['kind'] in expected.split('|') and (
                 result['kind'] == 'unavailable' or result['count'] + result['code'] > 0)
-            status = 'MATCH' if matches else 'OBSERVED'
+            status = 'RESTRICTED' if restricted else 'MATCH' if matches else 'OBSERVED'
             if matches and result['kind'] == 'unavailable':
                 status = 'UNAVAILABLE'
             print(status, name, result, flush=True)
