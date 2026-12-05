@@ -12,7 +12,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 2 | youtube.com | Verified: [video description](https://www.youtube.com/watch?v=aqz-KE-bpKQ) and [channel](https://www.youtube.com/@NASA), metadata only. |
 | 3 | facebook.com | Blocked: [NASA page](https://www.facebook.com/NASA/) showed a sign-in dialog. |
 | 4 | instagram.com | Blocked: [NASA profile](https://www.instagram.com/nasa/) showed a sign-in dialog. |
-| 5 | chatgpt.com | Pending: public information or a public shared page only. |
+| 5 | chatgpt.com | Unavailable: [signed-out landing page](https://chatgpt.com/) offered the chat input, not a public reading page. Public shared pages remain untested. |
 | 6 | x.com | Blocked: [NASA profile](https://x.com/NASA) required sign-in for the full profile. |
 | 7 | tiktok.com | Verified: [public NASA profile](https://www.tiktok.com/@nasa). Video sign-in and age prompts stopped the view. |
 | 8 | whatsapp.com | Pending: public information only; private conversations are not covered. |
@@ -20,11 +20,11 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 10 | bing.com | Verified: [search results](https://www.bing.com/search?q=paper+folding+tutorial), visible titles and snippets; tracked redirect links are omitted. |
 | 11 | wikipedia.org | Verified: [article](https://en.wikipedia.org/wiki/Sundial), prose and headings. |
 | 12 | yahoo.co.jp | Pending. |
-| 13 | amazon.com | Pending. |
+| 13 | amazon.com | Verified: [product page](https://www.amazon.com/dp/B06XW45PMR), visible title, brand and features. Prices, reviews and purchases excluded. |
 | 14 | yandex.ru | Pending. |
 | 15 | gemini.google.com | Pending: public information only. |
-| 16 | yahoo.com | Pending. |
-| 17 | linkedin.com | Pending. |
+| 16 | yahoo.com | Verified: [news article](https://www.yahoo.com/news/us/articles/trump-posthumously-pardons-jazz-legend-213032342.html), generic reading view. |
+| 17 | linkedin.com | Verified: [company page](https://www.linkedin.com/company/nasa/) after normal dismissal of an optional sign-in prompt. Company information only. |
 | 18 | cloud.microsoft | Pending: public information only. |
 | 19 | baidu.com | Pending. |
 | 20 | pinterest.com | Pending: the original board URL was not supplied. Owned board and pin fixtures are available. |
@@ -35,7 +35,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 25 | claude.ai | Pending: public information only. |
 | 26–27 | Adult-category domains | Not tested. |
 | 28 | twitch.tv | Pending. |
-| 29 | microsoft.com | Pending. |
+| 29 | microsoft.com | Verified: [Microsoft Learn guide](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/), ordered prose, headings and code. |
 | 30 | temu.com | Pending. |
 | 31 | dzen.ru | Pending. |
 | 32 | vk.ru | Pending. |
@@ -56,7 +56,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 47 | duckduckgo.com | Verified: [search results](https://duckduckgo.com/?q=paper+folding+tutorial) after normal scrolling to visible results. |
 | 48 | zoom.us | Pending: public information only. |
 | 49 | t.me | Pending: public pages only. |
-| 50 | apple.com | Pending. |
+| 50 | apple.com | Verified: [Apple Newsroom article](https://www.apple.com/newsroom/2026/12/apple-reveals-the-winners-of-the-2026-app-store-awards/), generic reading view. |
 
 ## Additional verified layouts
 

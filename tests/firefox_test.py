@@ -424,6 +424,39 @@ def check_search_results(driver, base):
     print("PASS: search result order, clean direct links, limited list, omitted queries and blocked page", flush=True)
 
 
+def check_product_company_and_learn(driver, base):
+    def blocks():
+        return driver.run("return [...document.querySelectorAll('main article > *')].map(e => [e.localName,e.textContent])")
+
+    path = "/origami/dp/B012345678/ref=public/"
+    driver.request("/url", {"url": base + path + "?token=TEST_SECRET"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
+    assert driver.run("return document.querySelector('h1').textContent") == "A set of paper sheets"
+    assert driver.run("return document.querySelector('footer a').href") == base + "/dp/B012345678"
+    assert blocks() == [["p", "Six square sheets."], ["p", "Two colors."]]
+    assert "TEST_SECRET" not in driver.run("return document.body.innerHTML")
+    driver.back_to_source(source)
+    driver.request("/url", {"url": base + path + "?gate=1"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+    assert not blocks()
+    driver.back_to_source(source)
+
+    driver.request("/url", {"url": base + "/company/paper-studio/"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('h1').textContent") == "Paper Studio"
+    assert blocks() == [["p", "We make reusable stationery."], ["h3", "Industry"], ["p", "Design"], ["h3", "Headquarters"], ["p", "Chico"]]
+    driver.back_to_source(source)
+
+    driver.request("/url", {"url": base + "/learn-layout.html"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('h1').textContent") == "Guide to paper models"
+    assert blocks() == [["p", "Start with a square."], ["h2", "Example"], ["pre", "const sides = 4;\nconsole.log(sides);"]]
+    driver.back_to_source(source)
+    print("PASS: public product and company details, canonical product link, gate and documentation blocks", flush=True)
+
+
 def check_access_clipping_and_privacy(driver, base):
     sensitive = "&token=TOKEN_SECRET&password=PASSWORD_SECRET&email=EMAIL_SECRET&redirect=REDIRECT_SECRET#FRAGMENT_SECRET"
     cases = [(mode, True) for mode in ["public", "signin", "subscribe", "clipped"]]
@@ -535,6 +568,7 @@ def main():
             check_discourse_topic(driver, base)
             check_video_and_news_layouts(driver, base)
             check_search_results(driver, base)
+            check_product_company_and_learn(driver, base)
             check_access_clipping_and_privacy(driver, base)
             check_view_layout(driver, base)
         finally:

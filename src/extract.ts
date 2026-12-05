@@ -3,6 +3,8 @@ import type { GuestView, ViewBlock, ViewImage } from "./view";
 // Firefox copies this function into the active tab, without its enclosing scope.
 export function extract(): GuestView {
   const cleanSource = location.origin + location.pathname;
+  const product = /(?:^|\/)dp\/([a-z0-9]{10})(?:\/|$)/i.exec(location.pathname);
+  const productTitle = product ? document.querySelector("#productTitle") : null;
   const discourse = document.body.classList.contains("archetype-regular");
   const watch = /^\/watch\/?$/.test(location.pathname) ? document.querySelector('ytd-watch-metadata') : null;
   const videoId = new URLSearchParams(location.search).get("v");
@@ -24,7 +26,8 @@ export function extract(): GuestView {
   if (watch && videoId && /^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
     safeQuery.set("v", videoId);
   }
-  const source = cleanSource + (safeQuery.size ? `?${safeQuery}` : "");
+  const source = productTitle && product ? `${location.origin}/dp/${product[1].toUpperCase()}` :
+    cleanSource + (safeQuery.size ? `?${safeQuery}` : "");
   const notice = '[data-paywall], [id*="paywall" i], [class*="paywall" i], [data-subscription-gate]';
   const scrollLocked = [document.documentElement, document.body].some((node) => /hidden|clip/.test(getComputedStyle(node).overflowY));
   const blocked = () => ({
@@ -299,6 +302,49 @@ export function extract(): GuestView {
     if (!title || !blocks.some((block) => block.tag === "p")) return unavailable();
     return { kind: "article", source, title, blocks,
       summary: "This view shows guide text and code. Open the original page for the full reference." };
+  }
+
+  if (productTitle) {
+    if (scrollLocked) return blocked();
+    const title = text(productTitle);
+    const features = Array.from(document.querySelectorAll("#feature-bullets li .a-list-item"))
+      .map((node) => text(node)).filter(Boolean);
+    if (!title) return unavailable();
+    return { kind: "preview", source, title, byline: text(document.querySelector("#bylineInfo")) || undefined,
+      blocks: features.map((feature) => ({ tag: "p", text: feature })),
+      summary: "This view shows the visible product details. Open the original page for prices, reviews, and availability." };
+  }
+
+  const company = /^\/company\/[^/]+\/?$/.test(location.pathname) ?
+    document.querySelector('[data-test-id="about-us"]') : null;
+  if (company) {
+    if (scrollLocked) return blocked();
+    const title = text(document.querySelector("main h1"));
+    const description = text(company.querySelector('[data-test-id="about-us__description"]'));
+    if (!title || !description) return unavailable();
+    const fields = ["industry", "headquarters", "organizationType", "foundedOn"];
+    const details: ViewBlock[] = [];
+    for (const field of fields) {
+      const item = company.querySelector(`[data-test-id="about-us__${field}"]`);
+      const key = text(item?.querySelector("dt") ?? null);
+      const value = text(item?.querySelector("dd") ?? null);
+      if (key && value) details.push({ tag: "h3", text: key }, { tag: "p", text: value });
+    }
+    return { kind: "preview", source: cleanSource, title, blocks: [{ tag: "p", text: description }, ...details],
+      summary: "This view shows public company information. People, jobs, and activity are excluded." };
+  }
+
+  if (document.documentElement.getAttribute("data-target") === "docs") {
+    const learn = Array.from(document.querySelectorAll('main#main[data-bi-name="content"] [data-main-column] .content'))
+      .find((node) => node.querySelector("p") && node.querySelector("h2, pre"));
+    if (learn) {
+      if (scrollLocked) return blocked();
+      const title = text(document.querySelector("main#main h1"));
+      const blocks = populatedSections(readingBlocks(learn, "p, h2, h3, pre"));
+      if (!title || !blocks.length) return unavailable();
+      return { kind: "article", source, title, blocks,
+        summary: "This view shows the visible guide text and code. Open the original page for the full reference." };
+    }
   }
 
   const bingResults = /^\/search\/?$/.test(location.pathname) ? document.querySelector("#b_results") : null;
