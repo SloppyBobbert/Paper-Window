@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Synthetic GitHub issue</title>
+<main>
+  <span data-testid="issue-title">Shelf label wraps unexpectedly</span>
+  <div data-testid="header-state">Open</div>
+  <div class="markdown-body"><p>UNSCOPED_MARKDOWN_MARKER</p></div>
+  <div data-testid="issue-viewer-issue-container">
+    <div data-testid="markdown-body">
+      <p>The shelf label wraps after the first word.</p>
+      <h2>Steps to reproduce</h2>
+      <ul><li>Print a narrow label.</li><li><p>Attach it to the shelf.</p></li></ul>
+      <h3>Example</h3>
+      <div class="highlight"><pre><code>const label = "Small tools";
+console.log(label);</code></pre></div>
+      <p>The label should stay on one line.</p>
+      <h2>Empty section marker</h2>
+      <p hidden>HIDDEN_ISSUE_MARKER</p>
+      <p style="visibility: hidden">INVISIBLE_ISSUE_MARKER</p>
+      <p aria-hidden="true">ARIA_HIDDEN_ISSUE_MARKER</p>
+      <div style="height: 0; overflow: hidden"><p>CLIPPED_ISSUE_MARKER</p></div>
+    </div>
+  </div>
+  <div data-testid="issue-comment"><div data-testid="markdown-body" class="markdown-body"><p>COMMENT_MARKER</p></div></div>
+  <div class="markdown-body"><p>ACTIVITY_MARKER</p></div>
+</main>
+<dialog><p>Sign in to continue reading</p><button onclick="this.closest('dialog').close()">Not now</button></dialog>
+<script>
+  if (location.search.includes("prompt")) document.querySelector("dialog").showModal();
+</script>
+</html>

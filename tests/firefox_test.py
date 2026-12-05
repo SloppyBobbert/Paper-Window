@@ -156,6 +156,56 @@ def check_discussion_and_reference_layouts(driver, base):
     print("PASS: HN routing, Stack Overflow answer, Wikipedia populated sections, MDN ordered prose/headings/code and excluded chrome, prompt safety", flush=True)
 
 
+def check_github_issue(driver, base):
+    path = "/paper-window/demo/issues/42/"
+    driver.request("/url", {"url": base + path})
+    original = driver.run("return document.body.innerHTML")
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
+    assert driver.run("return document.querySelector('.label').textContent") == "Preview"
+    assert driver.run("return document.querySelector('h1').textContent") == "Shelf label wraps unexpectedly"
+    assert driver.run("return document.querySelector('.byline').textContent") == "Open"
+    assert driver.run("return [...document.querySelectorAll('article > *')].map(e => [e.tagName, e.textContent])") == [
+        ["P", "The shelf label wraps after the first word."],
+        ["H2", "Steps to reproduce"], ["P", "Print a narrow label."],
+        ["P", "Attach it to the shelf."], ["H3", "Example"],
+        ["PRE", 'const label = "Small tools";\nconsole.log(label);'],
+        ["P", "The label should stay on one line."],
+    ]
+    assert "Comments and activity are excluded." in driver.run("return document.querySelector('.notice').textContent")
+    content = driver.run("return document.body.innerText")
+    for marker in ["UNSCOPED_MARKDOWN_MARKER", "COMMENT_MARKER", "ACTIVITY_MARKER", "HIDDEN_ISSUE_MARKER",
+                   "INVISIBLE_ISSUE_MARKER", "ARIA_HIDDEN_ISSUE_MARKER", "CLIPPED_ISSUE_MARKER", "Empty section marker"]:
+        assert marker not in content
+    assert driver.run("return document.querySelector('main footer a').href") == base + path
+    driver.back_to_source(source)
+    assert driver.run("return document.body.innerHTML") == original
+
+    driver.run("document.querySelector('[data-testid=header-state]').remove()")
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
+    assert not driver.run("return !!document.querySelector('.byline')")
+    driver.back_to_source(source)
+    for route in ["/paper-window/demo/pull/42/", "/paper-window/demo/discussions/42/"]:
+        driver.run("history.replaceState(null, '', " + json.dumps(route) + ")")
+        source = driver.view()
+        assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+        driver.back_to_source(source)
+    driver.run("history.replaceState(null, '', " + json.dumps(path) + "); "
+               "document.querySelector('[data-testid=issue-viewer-issue-container]').removeAttribute('data-testid')")
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+    driver.back_to_source(source)
+
+    driver.request("/url", {"url": base + path + "?prompt"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+    assert "A prompt blocks this page." in driver.run("return document.body.innerText")
+    assert "The shelf label wraps" not in driver.run("return document.body.innerText")
+    driver.back_to_source(source)
+    print("PASS: GitHub issue Preview, ordered description/code/list text, excluded comments/activity/hidden text, issue route and DOM signature, optional state, prompt safety", flush=True)
+
+
 def check_restricted_pages(driver, base):
     driver.request("/url", {"url": base + "/article.html?newsletter"})
     source = driver.view()
@@ -373,6 +423,7 @@ def main():
             check_board(driver, base)
             check_public_layouts(driver, base)
             check_discussion_and_reference_layouts(driver, base)
+            check_github_issue(driver, base)
             check_access_clipping_and_privacy(driver, base)
             check_view_layout(driver, base)
         finally:

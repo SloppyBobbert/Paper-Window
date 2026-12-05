@@ -241,6 +241,18 @@ export function extract(): GuestView {
     return { kind: "preview", source, title, summary, blocks };
   }
 
+  const issue = /^\/[^/]+\/[^/]+\/issues\/\d+\/?$/.test(location.pathname)
+    ? document.querySelector('[data-testid="issue-viewer-issue-container"] [data-testid="markdown-body"]') : null;
+  if (issue) {
+    if (scrollLocked) return blocked();
+    const title = text(document.querySelector('[data-testid="issue-title"]'));
+    const blocks = populatedSections(readingBlocks(issue, "p, h2, h3, pre, li:not(:has(p, pre, ul, ol))"));
+    if (!title || !blocks.length) return unavailable();
+    return { kind: "preview", source, title, blocks,
+      byline: text(document.querySelector('[data-testid="header-state"]')) || undefined,
+      summary: "This view shows the original issue description. Comments and activity are excluded. Open the original page for the discussion." };
+  }
+
   if (wiki) {
     if (scrollLocked) return blocked();
     const title = text(document.querySelector("#firstHeading"));
