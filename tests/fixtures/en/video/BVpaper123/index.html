@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Video metadata fixture</title>
+<style>.cover{position:absolute;inset:0;background:#fff;z-index:4}.clipped{width:225px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}</style>
+<h1 class="video-title">Public paper video</h1>
+<p class="up-name">Paper Studio</p>
+<div id="v_desc"><div class="desc-info-text">A short craft demonstration.<span hidden>HIDDEN_DESCRIPTION</span></div></div>
+<p>COMMENTS_MARKER</p>
+<div class="cover" hidden>Sign in to continue</div>
+<script>
+ if(location.search.includes('gate=1'))document.querySelector('.cover').hidden=false;
+ if(location.search.includes('clip=1')) {
+   const h=document.querySelector('h1');h.classList.add('clipped');
+   h.textContent='Public title visible followed by HIDDEN_TITLE_MARKER';
+ }
+</script>
+</html>

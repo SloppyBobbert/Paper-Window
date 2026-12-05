@@ -61,6 +61,13 @@ export function extract(): GuestView {
     return true;
   }
 
+  function onScreen(node: Element | null): boolean {
+    if (!node || !visible(node)) return false;
+    const rect = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + Math.min(20, rect.width / 2), rect.top + Math.min(8, rect.height / 2));
+    return !!hit && node.contains(hit);
+  }
+
   function text(element: Element | null, code = false): string {
     if (!element || !visible(element)) return "";
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -83,6 +90,28 @@ export function extract(): GuestView {
       }
     }
     return code ? result.replace(/\n$/, "") : result.replace(/\s+/g, " ").trim();
+  }
+
+  function ellipsizedTitle(element: Element): string {
+    const whole = text(element);
+    if (whole) return whole;
+    const style = getComputedStyle(element);
+    const node = element.firstChild;
+    // A single visible text node can have a platform ellipsis instead of a complete title.
+    if (!onScreen(element) || style.textOverflow !== "ellipsis" || style.direction !== "ltr" ||
+        node?.nodeType !== Node.TEXT_NODE || element.childNodes.length !== 1) return "";
+    const value = node.nodeValue ?? "";
+    const range = document.createRange();
+    const limit = element.getBoundingClientRect().right - Number.parseFloat(style.fontSize);
+    let end = 0;
+    for (const { index, segment } of new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(value)) {
+      range.setStart(node, index);
+      range.setEnd(node, index + segment.length);
+      const rect = range.getBoundingClientRect();
+      if (!visible(element, rect) || rect.right > limit) break;
+      end = index + segment.length;
+    }
+    return end ? value.slice(0, end).trimEnd() + (end < value.length ? "…" : "") : "";
   }
 
   function readingBlocks(root: Element, selector: string, lowerHeadings = false): ViewBlock[] {
@@ -347,17 +376,47 @@ export function extract(): GuestView {
     }
   }
 
+  const telegram = /^\/s\/[a-z0-9_]+\/?$/i.test(location.pathname) ? document.querySelector(".tgme_channel_history") : null;
+  if (telegram) {
+    if (scrollLocked) return blocked();
+    const title = text(document.querySelector(".tgme_channel_info_header_title"));
+    const paragraphs = Array.from(telegram.querySelectorAll(".tgme_widget_message_text"))
+      .map((node) => text(node)).filter(Boolean).slice(-5);
+    if (!title || !paragraphs.length) return unavailable();
+    return { kind: "preview", source: cleanSource, title, blocks: paragraphs.map((paragraph) => ({ tag: "p", text: paragraph })),
+      summary: "This view shows up to five loaded public text posts. Open the original channel for more." };
+  }
+
+  const twitch = /^\/[^/]+\/about\/?$/.test(location.pathname) ? document.querySelector('[data-a-target="about-panel"]') : null;
+  if (twitch) {
+    const heading = twitch.querySelector("h3");
+    if (!onScreen(heading)) return unavailable();
+    const title = text(heading);
+    const body = Array.from(twitch.querySelectorAll("p")).filter((node) => !node.closest("a") && onScreen(node))
+      .map((node) => text(node)).filter(Boolean);
+    if (!title || !body.length) return unavailable();
+    return { kind: "preview", source: cleanSource, title, blocks: body.map((paragraph) => ({ tag: "p", text: paragraph })),
+      summary: "This view shows the visible channel description. Videos, chat, and account information are excluded." };
+  }
+
+  const bilibiliTitle = /^\/(?:en\/)?video\/BV[a-z0-9]+\/?$/i.test(location.pathname) ? document.querySelector("h1.video-title") : null;
+  if (bilibiliTitle) {
+    const desc = document.querySelector("#v_desc .desc-info-text");
+    if (scrollLocked || !onScreen(bilibiliTitle) || !onScreen(desc)) return unavailable();
+    const title = ellipsizedTitle(bilibiliTitle);
+    const description = text(desc);
+    if (!title || !description) return unavailable();
+    return { kind: "preview", source: cleanSource, title, byline: text(document.querySelector(".up-name")) || undefined,
+      blocks: [{ tag: "p", text: description }], summary: "This view shows visible video information. Open the original page to watch or read more." };
+  }
+
   const bingResults = /^\/search\/?$/.test(location.pathname) ? document.querySelector("#b_results") : null;
   const duckResults = location.pathname === "/" ? document.querySelector('article[data-testid="result"][data-nrn="result"]') : null;
   if (bingResults || duckResults) {
     if (scrollLocked && !duckResults) return blocked();
     // DuckDuckGo locks body scrolling. In that layout, copy only results on the actual screen.
     const exposed = (node: Element | null) => {
-      if (!node || !visible(node)) return false;
-      if (!scrollLocked) return true;
-      const rect = node.getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + Math.min(20, rect.width / 2), rect.top + Math.min(8, rect.height / 2));
-      return !!hit && node.contains(hit);
+      return scrollLocked ? onScreen(node) : !!node && visible(node);
     };
     const rows = bingResults ? bingResults.querySelectorAll("li.b_algo") :
       document.querySelectorAll('article[data-testid="result"][data-nrn="result"]');

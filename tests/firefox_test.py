@@ -457,6 +457,38 @@ def check_product_company_and_learn(driver, base):
     print("PASS: public product and company details, canonical product link, gate and documentation blocks", flush=True)
 
 
+def check_public_media(driver, base):
+    def content():
+        return driver.run("return [...document.querySelectorAll('main article p')].map(e => e.textContent)")
+
+    for path, title, expected in [
+        ("/s/paper_channel/", "Paper News", [f"Public post {number}." for number in ['one','two','three','four','five']]),
+        ("/paper-stream/about/", "About Paper Stream", ["We show public craft demonstrations."]),
+        ("/en/video/BVpaper123/", "Public paper video", ["A short craft demonstration."]),
+    ]:
+        driver.request("/url", {"url": base + path})
+        source = driver.view()
+        assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
+        assert driver.run("return document.querySelector('h1').textContent") == title
+        assert content() == expected
+        driver.back_to_source(source)
+
+    driver.request("/url", {"url": base + "/en/video/BVpaper123/?clip=1"})
+    source = driver.view()
+    title = driver.run("return document.querySelector('h1').textContent")
+    assert title.startswith("Public title") and title.endswith("…")
+    assert "HIDDEN_TITLE_MARKER" not in driver.run("return document.body.innerHTML")
+    driver.back_to_source(source)
+
+    for path in ["/paper-stream/about/?gate=1", "/en/video/BVpaper123/?gate=1"]:
+        driver.request("/url", {"url": base + path})
+        source = driver.view()
+        assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+        assert not content()
+        driver.back_to_source(source)
+    print("PASS: public media previews, message limit, clipped title and non-modal overlay exclusions", flush=True)
+
+
 def check_access_clipping_and_privacy(driver, base):
     sensitive = "&token=TOKEN_SECRET&password=PASSWORD_SECRET&email=EMAIL_SECRET&redirect=REDIRECT_SECRET#FRAGMENT_SECRET"
     cases = [(mode, True) for mode in ["public", "signin", "subscribe", "clipped"]]
@@ -569,6 +601,7 @@ def main():
             check_video_and_news_layouts(driver, base)
             check_search_results(driver, base)
             check_product_company_and_learn(driver, base)
+            check_public_media(driver, base)
             check_access_clipping_and_privacy(driver, base)
             check_view_layout(driver, base)
         finally:

@@ -42,6 +42,9 @@ See the [ranked public site coverage record](SITE-COVERAGE.md) for verified samp
 - **LinkedIn:** A public [company page](https://www.linkedin.com/company/nasa/) can show its about section and public company details. People, jobs, and activity are excluded.
 - **TikTok:** A public profile can show its name, handle, and bio. A video page can show its caption if the visitor can already see it. Guest View does not play video or get past age and sign-in prompts.
 - **YouTube:** A public [video page](https://www.youtube.com/watch?v=aqz-KE-bpKQ) or [channel](https://www.youtube.com/@NASA) can show its visible description as a **Preview**. Guest View does not expand descriptions, download video, retrieve transcripts, or pass access prompts.
+- **Bilibili:** A public [video page](https://www.bilibili.com/en/video/BV1bV1kzeEaF/) can show the visible title and description. An ellipsis in the title means the title was clipped on the source page.
+- **Twitch:** A public [About page](https://www.twitch.tv/twitch/about) can show its channel description. Scroll the About panel into view first. Chat and video are not included.
+- **Telegram:** A [public channel page](https://t.me/s/telegram) can show up to five readable text posts that the page already loaded. Private chat and media are not included.
 - **Reddit:** An individual text post can show its title, author, and readable paragraphs. Guest View labels collapsed posts **Preview**. Use **Read more** on Reddit to expand the post, then open a new view. Comments are not included.
 - **Quora:** A question can show the readable text of its first answer. Guest View labels a collapsed answer **Preview**. It does not open other answers or expand the answer for you.
 - **Hacker News:** An [item discussion](https://news.ycombinator.com/item?id=8863) can show the submission text and up to five readable comments. Open the original page to see the full thread.
