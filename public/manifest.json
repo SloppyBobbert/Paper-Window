@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Paper Window",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "homepage_url": "https://github.com/SloppyBobbert/Paper-Window",
   "description": "Dismiss optional signup prompts or view publicly rendered posts and boards in a clean Guest View.",
   "permissions": ["activeTab", "scripting", "storage"],

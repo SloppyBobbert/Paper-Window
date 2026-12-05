@@ -163,10 +163,11 @@ h1 {
 
 .notice {
   margin: 1rem 0 0;
-  padding: 0.8rem 1rem;
-  border: 1px solid var(--warn-border);
-  border-radius: 8px;
-  background: var(--warn-bg);
+  padding: 0.45rem 0.9rem;
+  border: 0;
+  border-inline-start: 2px solid var(--warn-border);
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--warn-bg) 60%, transparent);
   color: var(--ink);
   font-size: 0.89rem;
   line-height: 1.55;
@@ -543,9 +544,8 @@ dialog.lightbox h2 {
   max-inline-size: 31rem;
   padding: clamp(1.5rem, 4vw, 2.25rem);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
 }
 
 .status-icon {
@@ -563,6 +563,7 @@ dialog.lightbox h2 {
   margin: 0.8rem 0 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
 }
@@ -570,13 +571,12 @@ dialog.lightbox h2 {
 /* Article & Preview sheet */
 
 .reading-sheet {
-  max-inline-size: 44rem;
+  max-inline-size: 40rem;
   margin-inline: auto;
-  padding: clamp(1.5rem, 4.5vw, 2.5rem) clamp(1.5rem, 4.5vw, 2.5rem) clamp(1.25rem, 3.5vw, 2rem);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .reading-sheet article {
@@ -602,13 +602,5 @@ footer {
 @media (max-width: 760px) {
   .pin-layout {
     grid-template-columns: 1fr;
-  }
-
-  .reading-sheet {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
   }
 }
