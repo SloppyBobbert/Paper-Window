@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Channel fixture</title>
+<style>
+  ytd-browse, yt-description-preview-view-model, truncated-text, truncated-text-content, tp-yt-app-header { display: block; }
+  tp-yt-app-header { position: fixed; inset: 0 0 auto; height: 65vh; padding: 1rem; background: white; }
+</style>
+<ytd-browse>
+  <tp-yt-app-header>
+  <h1 class="dynamicTextViewModelH1">Paper Studio</h1>
+  <yt-description-preview-view-model>
+    <truncated-text>
+      <truncated-text-content>We make films from paper.</truncated-text-content>
+      <truncated-text-content class="ytTruncatedTextHiddenTextContent">HIDDEN_MEASUREMENT_MARKER</truncated-text-content>
+      <button>...more</button>
+    </truncated-text>
+  </yt-description-preview-view-model>
+  </tp-yt-app-header>
+  <p>UNRELATED_VIDEO_DESCRIPTION</p>
+</ytd-browse>
+<dialog><h2>Sign in to continue</h2></dialog>
+<script>if (location.search.includes('gate=1')) document.querySelector('dialog').showModal();</script>
+</html>

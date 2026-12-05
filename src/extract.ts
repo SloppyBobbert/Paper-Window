@@ -4,6 +4,10 @@ import type { GuestView, ViewBlock, ViewImage } from "./view";
 export function extract(): GuestView {
   const cleanSource = location.origin + location.pathname;
   const discourse = document.body.classList.contains("archetype-regular");
+  const watch = /^\/watch\/?$/.test(location.pathname) ? document.querySelector('ytd-watch-metadata') : null;
+  const videoId = new URLSearchParams(location.search).get("v");
+  const channelTitle = /^\/@[a-z0-9._-]+\/?$/i.test(location.pathname) ? document.querySelector("ytd-browse h1.dynamicTextViewModelH1") : null;
+  const channelBio = channelTitle ? document.querySelector("ytd-browse yt-description-preview-view-model truncated-text-content:not(.ytTruncatedTextHiddenTextContent)") : null;
   const item = /^\/item\/?$/.test(location.pathname) ? new URLSearchParams(location.search).get("id") : null;
   const thread = item && /^\d+$/.test(item) ? document.querySelector(".fatitem") : null;
   const question = /^\/questions\/\d+(?:\/[^/]+)?\/?$/.test(location.pathname) ? document.querySelector("#question") : null;
@@ -16,6 +20,9 @@ export function extract(): GuestView {
       if ((["id", "page", "p"].includes(key) && /^\d{1,12}$/.test(value)) ||
           (["lang", "locale"].includes(key) && /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(value))) safeQuery.set(key, value);
     }
+  }
+  if (watch && videoId && /^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+    safeQuery.set("v", videoId);
   }
   const source = cleanSource + (safeQuery.size ? `?${safeQuery}` : "");
   const notice = '[data-paywall], [id*="paywall" i], [class*="paywall" i], [data-subscription-gate]';
@@ -161,6 +168,8 @@ export function extract(): GuestView {
   for (const fraction of [0.25, 0.5, 0.75]) {
     for (let node = document.elementFromPoint(innerWidth * fraction, innerHeight * 0.5); node; node = node.parentElement) {
       const bounds = node.getBoundingClientRect();
+      // The YouTube channel's fixed header is the content itself, not an overlay above it.
+      if (channelTitle && channelBio && node.matches("tp-yt-app-header") && node.contains(channelTitle) && node.contains(channelBio)) continue;
       if (getComputedStyle(node).position === "fixed" && bounds.width >= innerWidth * 0.5 && bounds.height >= innerHeight * 0.35) {
         return blocked();
       }
@@ -292,6 +301,33 @@ export function extract(): GuestView {
       summary: "This view shows guide text and code. Open the original page for the full reference." };
   }
 
+  if (watch) {
+    if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId) || scrollLocked ||
+        Array.from(document.querySelectorAll('ytd-playability-error-supported-renderers')).some((node) => visible(node))) return unavailable();
+    const title = text(watch.querySelector("h1"));
+    if (!title) return unavailable();
+    const expander = watch.querySelector("#description-inline-expander");
+    const description = text(expander?.querySelector("#snippet-text") ?? null) ||
+      text(expander?.querySelector("#expanded > yt-attributed-string") ?? null);
+    const byline = text(watch.querySelector("#owner #channel-name")) || undefined;
+    return { kind: "preview", source, title, byline, paragraphs: description ? [description] : [],
+      summary: "This view shows the visible video details. Open the original page to watch or read more." };
+  }
+  if (channelTitle && channelBio) {
+    const exposed = (node: Element) => {
+      if (!visible(node)) return false;
+      const rect = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + Math.min(rect.width / 2, 20), rect.top + rect.height / 2);
+      return !!hit && node.contains(hit);
+    };
+    if (scrollLocked || !exposed(channelTitle) || !exposed(channelBio)) return unavailable();
+    const title = text(channelTitle);
+    if (!title) return unavailable();
+    const description = text(channelBio);
+    return { kind: "preview", source: cleanSource, title, paragraphs: description ? [description] : [],
+      summary: "This view shows the visible channel details. Open the original page for its videos and full description." };
+  }
+
   const video = /^\/(@[a-z0-9._-]+)\/video\/\d+\/?$/i.exec(location.pathname);
   if (video) {
     const caption = Array.from(document.querySelectorAll('[data-e2e="video-desc"], [data-e2e="browse-video-desc"]'))
@@ -342,6 +378,8 @@ export function extract(): GuestView {
   const byline = article?.querySelector('[rel~="author"], .byline, [itemprop="author"]') ?? document.querySelector(".Page-authors");
   const selector = !preview && root?.querySelector(".RichTextStoryBody") ? ".RichTextStoryBody p" : "p";
   const body = paragraphs(root, byline, selector);
+  const contributors = article?.querySelectorAll('[data-testid="byline-contributors"] [data-testid^="byline-contributors-contributor-"] span:not([data-testid])');
+  const authors = Array.from(contributors ?? []).map((node) => text(node)).filter(Boolean).join(", ");
   if (!title || !body.length) return unavailable();
-  return { kind: preview ? "preview" : "article", source, title, byline: text(byline) || undefined, paragraphs: body };
+  return { kind: preview ? "preview" : "article", source, title, byline: text(byline) || authors || undefined, paragraphs: body };
 }

@@ -352,6 +352,51 @@ def check_discourse_topic(driver, base):
     print("PASS: Discourse original post, ordered blocks, excluded replies, clean link, reply route and prompt safety", flush=True)
 
 
+def check_video_and_news_layouts(driver, base):
+    def content():
+        return driver.run("return [...document.querySelectorAll('main article p')].map(p => p.textContent)")
+
+    watch = base + "/watch/?v=abcDE123_-4"
+    driver.request("/url", {"url": watch + "&token=TEST_SECRET#player"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
+    assert driver.run("return document.querySelector('h1').textContent") == "A short paper-film"
+    assert driver.run("return document.querySelector('.byline').textContent") == "Paper Studio"
+    assert content() == ["A short film made from paper."]
+    assert driver.run("return document.querySelector('footer a').href") == watch
+    assert "TEST_SECRET" not in driver.run("return document.body.innerHTML")
+    driver.back_to_source(source)
+    driver.click("#expand")
+    source = driver.view()
+    assert content() == ["A short film made from paper. Filmed on a workbench."]
+    driver.back_to_source(source)
+
+    driver.request("/url", {"url": watch + "&gate=1"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+    assert not content()
+    driver.back_to_source(source)
+
+    driver.request("/url", {"url": base + "/@paper-studio/"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
+    assert driver.run("return document.querySelector('h1').textContent") == "Paper Studio"
+    assert content() == ["We make films from paper."]
+    driver.back_to_source(source)
+    driver.request("/url", {"url": base + "/@paper-studio/?gate=1"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+    assert not content()
+    driver.back_to_source(source)
+
+    driver.request("/url", {"url": base + "/bbc-layout.html"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('.byline').textContent") == "Alex Lin, Sam Lee"
+    assert content() == ["It opens on Friday.", "Everyone can visit."]
+    driver.back_to_source(source)
+    print("PASS: video preview, normal description expansion, gate, channel and public news bylines", flush=True)
+
+
 def check_access_clipping_and_privacy(driver, base):
     sensitive = "&token=TOKEN_SECRET&password=PASSWORD_SECRET&email=EMAIL_SECRET&redirect=REDIRECT_SECRET#FRAGMENT_SECRET"
     cases = [(mode, True) for mode in ["public", "signin", "subscribe", "clipped"]]
@@ -461,6 +506,7 @@ def main():
             check_discussion_and_reference_layouts(driver, base)
             check_github_issue(driver, base)
             check_discourse_topic(driver, base)
+            check_video_and_news_layouts(driver, base)
             check_access_clipping_and_privacy(driver, base)
             check_view_layout(driver, base)
         finally:
