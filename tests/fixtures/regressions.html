@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Synthetic access and clipping cases</title>
+<title>Access and prompt regression cases</title>
 <style>
   body { margin: 20px; font: 16px/24px sans-serif; }
   .edge { position: fixed; bottom: 0; right: 0; width: 280px; padding: 12px; background: white; border: 2px solid; z-index: 2; }
@@ -25,8 +25,13 @@ if (mode === 'signup') {
   prompt.innerHTML = '<h2>Sign up for our newsletter</h2><button>Sign up</button>';
   document.body.append(prompt);
 }
-if (mode === 'clipped') {
-  document.querySelector('article').innerHTML = '<h1>Clipped first answer</h1><div class="spacing_log_answer_content" style="height: 65px; overflow: hidden"><p>Readable answer paragraph.</p><p>CLIPPED_ANSWER_MARKER</p><p>HIDDEN_ANSWER_MARKER</p></div><div class="spacing_log_answer_content"><p>SECOND_ANSWER_MARKER</p></div>';
+if (mode === 'signup_empty') {
+  document.querySelector('main').innerHTML = '';
+  const prompt = document.createElement('div');
+  prompt.className = 'edge';
+  prompt.setAttribute('role', 'dialog');
+  prompt.innerHTML = '<h2>Sign up for our newsletter</h2><button>Sign up</button>';
+  document.body.append(prompt);
 }
 document.body.dataset.fixtureReady = mode;
 </script>

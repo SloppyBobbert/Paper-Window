@@ -3,20 +3,25 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Guest View — Paper Window</title>
+    <link rel="icon" href="/paper-window.svg" type="image/svg+xml">
+    <title>Paper Window</title>
   </head>
   <body>
     <header class="masthead">
-      <span class="wordmark">
-        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
-          <path d="M8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-        </svg>
-        <span>Paper Window</span>
-      </span>
-      <span class="local-tag">Local Guest View</span>
+      <div class="masthead-inner">
+        <span class="wordmark">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M4 9h16M12 9v12" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <span>Paper Window</span>
+        </span>
+        <span id="masthead-source" class="masthead-source"></span>
+      </div>
     </header>
-    <main id="view" class="sheet" aria-busy="true"><p class="loading" role="status">Opening Guest View…</p></main>
+    <main id="view" class="sheet" aria-busy="true">
+      <p class="loading" role="status">Opening Guest View…</p>
+    </main>
     <script type="module" src="/src/viewer.ts"></script>
   </body>
 </html>

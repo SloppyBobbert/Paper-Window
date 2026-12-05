@@ -1,12 +1,45 @@
-export type ViewImage = { src: string; alt: string };
+export type ViewImage = {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+};
 
-type Page = { title: string; source: string };
-export type ViewBlock = { tag: "p" | "h2" | "h3" | "pre"; text: string };
-type Reading = { paragraphs: string[] } | { blocks: ViewBlock[]; summary: string };
+export type BoardCard = {
+  image: ViewImage;
+  pin?: string;
+  caption?: string;
+};
 
 export type GuestView =
-  | (Page & { kind: "article" | "preview"; byline?: string } & Reading)
-  | (Page & { kind: "search" | "headlines"; results: { title: string; snippet?: string; href?: string }[] })
-  | (Page & { kind: "board"; cards: { image: ViewImage; pin?: string }[] })
-  | (Page & { kind: "pin"; image?: ViewImage; caption?: string; publisher?: string })
-  | { kind: "unavailable"; source?: string; message: string };
+  | {
+      kind: "pin";
+      source: string;
+      title: string;
+      image?: ViewImage;
+      caption?: string;
+      publisher?: string;
+      publisherLabel?: string;
+    }
+  | {
+      kind: "board";
+      source: string;
+      title: string;
+      subtitle?: string;
+      notice?: string;
+      cards: BoardCard[];
+    }
+  | {
+      kind: "article" | "preview";
+      source: string;
+      title: string;
+      byline?: string;
+      summary?: string;
+      paragraphs: string[];
+    }
+  | {
+      kind: "unavailable";
+      reason?: "signin" | "unavailable";
+      source?: string;
+      message: string;
+    };

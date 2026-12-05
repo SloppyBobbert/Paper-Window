@@ -9,14 +9,16 @@ browser.action.onClicked.addListener(async (tab) => {
       target: { tabId: tab.id },
       func: extract,
     });
-    if (!injection?.result) throw new Error("No extraction result");
-    if (injection.result.kind === "continued") return;
-    view = injection.result as GuestView;
+    const result = injection?.result as Awaited<ReturnType<typeof extract>> | undefined;
+    if (!result) throw new Error("No extraction result");
+    if (result.kind === "continued") return;
+    view = result;
   } catch {
     view = {
       kind: "unavailable",
+      reason: "unavailable",
       // Extraction did not produce a sanitized source URL; never fall back to tab.url.
-      message: "Guest View could not read this tab. Open a web page and try again.",
+      message: "Paper Window cannot read this tab. Open a public web page and try again.",
     };
   }
 

@@ -1,104 +1,58 @@
-<div align="center">
-  <img src="public/paper-window.svg" alt="Paper Window logo" width="64" height="64">
-  <h1>Paper Window</h1>
-  <p>Keep browsing as a guest.</p>
-  <p><strong>Firefox · TypeScript · Local processing</strong></p>
-  <p>
-    <a href="release/paper-window.zip?raw=1">Download</a> ·
-    <a href="#demo">Demo</a> ·
-    <a href="docs/USER-GUIDE.md">Docs</a> ·
-    <a href="docs/JUDGE-GUIDE.md">Judge guide</a> ·
-    <a href="SITE-COVERAGE.md">Coverage</a>
-  </p>
-</div>
+# Paper Window
 
-Paper Window is a Firefox extension for logged-out visitors interrupted by promotional signup prompts. One toolbar click uses an explicit guest or dismissal control if the site offers one. Otherwise, it can open a temporary **Guest View** of public content that remains unobstructed. It never retrieves content that requires an account.
-
-## Demo
-
-**Guest browsing:** a synthetic public image board with a signup interruption. Paper Window opens the unobstructed image card, enlarges its image, and follows the actual local pin link. On the pin, Guest View shows its image and caption.
-
-https://github.com/user-attachments/assets/1c222501-c5e1-4f64-95cc-0217977da390
-
-**Secondary reader:** ordinary articles, excerpts, and a required-access refusal.
-
-https://github.com/user-attachments/assets/67cc3b9f-274c-4e68-9362-23e44304642c
-
-Both videos use actual Firefox captures from owned synthetic demo pages. [Video transcripts and screenshots](docs/DEMO.md) · [Offline video player](docs/showcase.html) · Download [Guest View MP4](docs/media/01-guest-view.mp4?raw=1) or [image board MP4](docs/media/02-image-board.mp4?raw=1).
-
-## Quick start
-
-**Requires desktop Firefox 142 or later.** No account or build is necessary.
-
-1. [Download `paper-window.zip`](release/paper-window.zip?raw=1).
-2. In Firefox, open `about:debugging#/runtime/this-firefox`. Select **Load Temporary Add-on**, then select the ZIP.
-3. Try a [public TikTok profile](https://www.tiktok.com/@nasa) or the [Pinterest board sample](https://www.pinterest.com/food/easy-appetizers-and-snacks-for-holiday-hosting/). Click **Open Guest View** in the Firefox toolbar or Extensions menu.
-
-The ZIP is unsigned and uses Firefox's temporary installation flow. Firefox removes it on restart. See the [illustrated installation guide](docs/USER-GUIDE.md#1-install-the-add-on).
+A minimal Firefox extension for logged-out visitors interrupted by promotional signup prompts on public pages like Pinterest.
 
 ## What it does
 
-- **Guest controls** — use a site's visible, explicit optional signup dismissal when available.
-- **Image board and pin** — available image copies, real links, captions, and keyboard controls where supported.
-- **Preview** — unobstructed public content, not content behind a required login.
-- **Unavailable** — when the site requires sign-in or the public layout cannot be read.
+Click the **Paper Window** toolbar button on an interrupted page:
 
-Secondary views include articles, documentation, search results, headlines, and publicly readable media descriptions.
+1. **Uses an explicit guest control first** — if a promotional signup dialog offers a normal dismiss, skip, close, or guest button, Paper Window clicks it and keeps you on the original page.
+2. **Opens Guest View for already-rendered public content** — if there is no guest control, Paper Window reads only the public content already rendered in the DOM (a public Pinterest pin's image, title, caption, and outbound source/recipe link; a public board's visible title, thumbnails, and exposed pin links; or an unobstructed public article/preview) and opens it in an isolated, one-use extension tab. The original page is never modified.
+3. **Stops honestly at real login or subscription walls** — if a site requires sign-in or withholds content server-side, Paper Window does not bypass authentication or scrape hidden APIs. It shows a clear **Sign-in required** state with a direct link back to the page.
 
-Paper Window uses Firefox's light and dark color preference. TikTok's public NASA profile is verified. The requested Pinterest board initially showed its title, description and thumbnails, then displayed a full-page login dialog with no exposed pin link or guest control at the time of testing. A live board-to-pin flow is not verified; the image demo uses owned fixtures.
+## Load in Firefox
 
-## How it works
-
-```mermaid
-flowchart LR
-    A[Toolbar click] --> B[Active tab extractor]
-    B --> F[Explicit guest control if available]
-    B --> C[Public Guest View or unavailable]
-    C --> D[One-use session record]
-    D --> E[Isolated viewer]
-```
-
-The extractor checks rendered visibility and supported layouts. The viewer renders text and local image copies in a separate extension page and removes the session record on load.
-
-- **Local by design:** no backend, no telemetry, and no broad host permissions.
-- **Original page:** unchanged when a separate Guest View opens; only an explicit optional guest control can be activated.
-- **Access-aware:** does not sign in, subscribe, or retrieve restricted content.
-
-Read the [technical guide](docs/TECHNICAL.md) for architecture, privacy boundaries, and verification.
-
-## Verification
-
-The [public coverage record](SITE-COVERAGE.md) documents the worldwide top 100 domains and exact live sample results. Firefox 161.0 completed the final 127 ranked and supplementary sample checks: **58 readable matches**, 68 unavailable outcomes, and one browser-restricted refusal. Later audits confirmed additional public pages. These are sample results, not universal compatibility.
-
-The release also passed 32 fixture check groups across two Firefox installation modes, including the packaged ZIP in a visible browser window.
-
-## Development
+Requires desktop **Firefox 142+**.
 
 ```bash
 npm ci
 npm run release
-npm test
 ```
 
-The release command creates `web-ext-artifacts/paper-window.zip`. Tests require Python 3, Firefox, and [geckodriver](https://github.com/mozilla/geckodriver/releases).
+1. Open `about:debugging#/runtime/this-firefox` in Firefox.
+2. Click **Load Temporary Add-on…**.
+3. Select `web-ext-artifacts/paper-window.zip` (or `dist/manifest.json` during development).
+4. Pin **Paper Window** to your toolbar and click it on a public Pinterest pin, board, or article.
 
-To try the owned demonstration pages offline:
+## Live Pinterest behavior and limitations
+
+Tested signed-out in desktop Firefox 161.0:
+
+- **Public pin pages** (for example `https://www.pinterest.com/pin/99360735500167749/`): Pinterest renders the pin title, photo (`i.pinimg.com`), description, and outbound attribution/source link behind its `fullPageSignupModal` overlay. Paper Window opens Guest View with the image, caption, and outbound source link while leaving the Pinterest tab untouched.
+- **Public board pages** (for example `https://www.pinterest.com/food/easy-appetizers-and-snacks-for-holiday-hosting/`): Pinterest renders the board title, description, and preview thumbnails (`data-test-id="gated-pin-image"`), then shows `fullPageSignupModal` with no close/guest button. Pinterest withholds real `/pin/<id>/` URLs server-side from signed-out visitors on this board (zero real pin links appear in the rendered DOM or HTML). Paper Window opens Guest View with the available board thumbnails and an explicit notice explaining that Pinterest did not expose direct pin links—it does not fabricate links or query private endpoints.
+- **Image copying**: cross-origin images are copied locally via canvas only when the CDN explicitly allows anonymous CORS (`crossOrigin = "anonymous"`, sending no cookies). Images that disallow CORS are omitted.
+
+## Privacy and security
+
+- **Minimal permissions**: `activeTab`, `scripting`, and `storage` only. No host permissions, no background access to tabs, no telemetry, no remote server.
+- **Strict extension CSP**: `default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'`.
+- **Ephemeral session storage**: extracted data is written under a random UUID in `browser.storage.session` and deleted immediately when the viewer opens (reloading the tab expires the view).
+- **URL sanitization**: fragments and unrecognized query parameters are stripped from source links.
+
+## Development and tests
 
 ```bash
-python3 -m http.server 8765 --bind 127.0.0.1 --directory demo
+npm run typecheck   # TypeScript check
+npm run release     # Typecheck, Vite build, web-ext lint, and ZIP build
+npm test            # Real Firefox regression suite (requires geckodriver)
 ```
 
-Then open [the demo desk](http://127.0.0.1:8765/) in Firefox.
+To test the packaged ZIP in a visible Firefox window:
 
-## Documentation
+```bash
+PAPER_WINDOW_HEADED=1 PAPER_WINDOW_ADDON=web-ext-artifacts/paper-window.zip npm test
+```
 
-- [User guide](docs/USER-GUIDE.md) — installation, usage, and troubleshooting.
-- [Demo guide](docs/DEMO.md) — walkthroughs, transcripts, and screenshots.
-- [Technical guide](docs/TECHNICAL.md) — architecture, build, and tests.
-- [Judge guide](docs/JUDGE-GUIDE.md) — rubric evidence and quick review.
-- [Public coverage](SITE-COVERAGE.md) — tested pages and known limitations.
-- [Release](release/README.md) — package and checksum.
+## License
 
----
-
-Built for the Artificial hackathon.
+MIT

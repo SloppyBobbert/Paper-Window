@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Paper Window",
   "version": "0.1.0",
-  "description": "Open a temporary Guest View of the content you can already read.",
+  "description": "Dismiss optional signup prompts or view publicly rendered posts and boards in a clean Guest View.",
   "permissions": ["activeTab", "scripting", "storage"],
   "action": {
     "default_title": "Open Guest View",
