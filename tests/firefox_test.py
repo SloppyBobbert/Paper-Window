@@ -437,6 +437,11 @@ def check_product_company_and_learn(driver, base):
     assert blocks() == [["p", "Six square sheets."], ["p", "Two colors."]]
     assert "TEST_SECRET" not in driver.run("return document.body.innerHTML")
     driver.back_to_source(source)
+    driver.request("/url", {"url": base + path + "?overview=1"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
+    assert blocks() == [["p", "Color: Blue"], ["p", "Material: Paper"]]
+    driver.back_to_source(source)
     driver.request("/url", {"url": base + path + "?gate=1"})
     source = driver.view()
     assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
@@ -537,6 +542,7 @@ def check_international_layouts(driver, base):
 def check_supplementary_layouts(driver, base):
     for path, titles, links in [
         ('/news/', ['Public headline A', 'Public headline B'], ['/news/articles/c1234', '/news/articles/c5678']),
+        ('/news/?layout=uk', ['Public UK headline'], ['/news/articles/c5678']),
         ('/sections/science/', ['Public science story'], ['/2026/12/04/nx-s1-123/public-story']),
         ('/?portal=ars', ['Public magazine story'], ['/science/2026/12/public-story/']),
     ]:
@@ -579,6 +585,8 @@ def check_reference_layouts(driver, base):
         ('/about/', 'article', 'Public map guide', [['p', 'Read about the map.'], ['h2', 'Local knowledge'], ['p', 'Use public roads.']]),
         ('/en/article/boards/', 'article', 'Public board help', [['p', 'Use the public help guide.'], ['h2', 'Next steps'], ['p', 'Open the original control.']]),
         ('/design/math-symbol-font/', 'article', 'Public design guide', [['h2', 'Design rule'], ['p', 'Choose a readable font.']]),
+        ('/faq/', 'article', 'Public FAQ', [['p', 'Read the public information.'], ['h2', 'Get started'], ['h3', 'How do I use the guide?'], ['p', 'Open the original guide.']]),
+        ('/ship/letters.htm/', 'article', 'Public mailing guide', [['p', 'Use an envelope.'], ['h2', 'Instructions'], ['p', 'Write the address.'], ['p', 'Attach a stamp.']]),
     ]:
         driver.request('/url', {'url': base + path})
         source = driver.view()

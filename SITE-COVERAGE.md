@@ -58,6 +58,63 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 49 | t.me | Verified: [Telegram News public channel](https://t.me/s/telegram), up to five readable loaded text posts. |
 | 50 | apple.com | Verified: [Apple Newsroom article](https://www.apple.com/newsroom/2026/12/apple-reveals-the-winners-of-the-2026-app-store-awards/), generic reading view. |
 
+## Ranked domains 51–100
+
+Source: [Similarweb worldwide top 100, October 2026](https://www.similarweb.com/blog/research/market-research/most-visited-websites/). This published table has the same first 50 ranks. The next 50 entries form the expanded audit inventory. Firefox tested 44 classified non-adult public samples and confirmed readable views on 12 of those samples, including redirects. Private account functions, payments, purchases, and streaming are outside Guest View.
+
+| Rank | Domain | Status and sample |
+| --- | --- | --- |
+| 51 | discord.com | Verified in Firefox: [Safety Center](https://discord.com/safety), public information only. |
+| 52 | ebay.com | Blocked: public search reached a browser challenge in Firefox. |
+| 53 | amazon.in | Verified in Firefox: [public product](https://www.amazon.in/dp/B06XW45PMR), title and five readable specification rows. |
+| 54 | Adult-category domain | Not tested. |
+| 55 | threads.com | Blocked: [public NASA profile](https://www.threads.com/@nasa) displayed a prompt. |
+| 56 | spotify.com | Unavailable: [public safety/privacy page](https://www.spotify.com/us/safetyandprivacy/) did not produce a reading view in Firefox. |
+| 57 | imdb.com | Unavailable: [public film sample](https://www.imdb.com/title/tt0111161/) in Firefox. |
+| 58 | ozon.ru | Unavailable: public origami search in Firefox. |
+| 59 | walmart.com | Blocked: public product search displayed a prompt. |
+| 60 | instructure.com | Blocked: [public Canvas page](https://www.instructure.com/canvas) displayed a prompt. |
+| 61 | roblox.com | Blocked: [public company page](https://about.roblox.com/) displayed a prompt. |
+| 62 | aliexpress.com | Unavailable: public product search in Firefox. |
+| 63 | booking.com | Unavailable: public homepage did not produce a readable view. |
+| 64 | amazon.co.jp | Verified in Firefox: [public product](https://www.amazon.co.jp/dp/B06XW45PMR), title and five readable specification rows. |
+| 65 | Adult-category domain | Not tested. |
+| 66 | etsy.com | Unavailable: public search sample in Firefox. |
+| 67 | bbc.co.uk | Verified in Firefox: [public UK news index](https://www.bbc.co.uk/news), ten headline links. |
+| 68 | office.com | Verified redirect: [public homepage](https://www.office.com/) led to a Microsoft 365 reading view. |
+| 69 | bbc.com | Verified in Firefox: [public news index](https://www.bbc.com/news), ten headline links. |
+| 70 | docomo.ne.jp | Unavailable: [public English homepage](https://www.docomo.ne.jp/english/) in Firefox. |
+| 71 | disneyplus.com | Unavailable: signed-out public homepage; streaming excluded. |
+| 72 | paypal.com | Verified in Firefox: [public security page](https://www.paypal.com/us/security), not account data or payments. |
+| 73 | ya.ru | Unavailable: public portal in Firefox. |
+| 74 | music.youtube.com | Unavailable: signed-out public homepage; streaming excluded. |
+| 75 | amazon.de | Unavailable: [public product](https://www.amazon.de/dp/B06XW45PMR) in Firefox. |
+| 76 | indeed.com | Unavailable: public job search in Firefox. |
+| 77 | Adult-category domain | Not tested. |
+| 78 | adobe.com | Verified in Firefox: [Photoshop Help](https://helpx.adobe.com/photoshop/get-started.html). |
+| 79 | araplhn.org | Not tested: site purpose and category unverified. |
+| 80 | rakuten.co.jp | Unavailable: public origami search in Firefox. |
+| 81 | telegram.org | Verified in Firefox: [public FAQ](https://telegram.org/faq), readable questions and paragraphs. |
+| 82 | vkvideo.ru | Unavailable: public homepage in Firefox; streaming excluded. |
+| 83 | msn.com | Unavailable: [public news index](https://www.msn.com/en-us/news) in Firefox. |
+| 84 | usps.com | Verified in Firefox: [public letters guide](https://www.usps.com/ship/letters.htm), readable instructions. |
+| 85 | deepseek.com | Unavailable: public homepage in Firefox. |
+| 86 | cricbuzz.com | Blocked: [public news index](https://www.cricbuzz.com/cricket-news) displayed a prompt. |
+| 87 | Adult-category domain | Not tested. |
+| 88 | dcinside.com | Unavailable: public homepage in Firefox. |
+| 89 | ok.ru | Unavailable: signed-out public homepage in Firefox. |
+| 90 | Adult-category domain | Not tested. |
+| 91 | amazon.co.uk | Unavailable: [public product](https://www.amazon.co.uk/dp/B06XW45PMR) in Firefox. |
+| 92 | flipkart.com | Unavailable: public product search in Firefox. |
+| 93 | chat.deepseek.com | Unavailable: signed-out application; private chats excluded. |
+| 94 | douyin.com | Unavailable: public homepage in Firefox. |
+| 95 | primevideo.com | Unavailable: public homepage; streaming excluded. |
+| 96 | rutube.ru | Unavailable: public homepage; streaming excluded. |
+| 97 | zillow.com | Unavailable: [public research index](https://www.zillow.com/research/) in Firefox. |
+| 98 | messenger.com | Verified in Firefox: [public marketing homepage](https://www.messenger.com/), one readable paragraph. Private conversations excluded. |
+| 99 | cricinfo.com | Blocked: public homepage displayed a prompt. |
+| 100 | namu.wiki | Verified in Firefox: [public sundial article](https://namu.wiki/w/%ED%95%B4%EC%8B%9C%EA%B3%84), generic reading view. |
+
 ## Live Firefox toolbar checks
 
 On December 4, 2026, the temporary ZIP install in a visible Firefox 161.0 window confirmed 27 of the 45 initial non-adult ranked samples with matching source attribution. Later alternate samples also confirmed public Pinterest documentation. The other 18 samples did not produce their expected readable view in the source-checked runs. The following results include earlier smoke checks without the source-attribution assertion. No access prompt was closed:

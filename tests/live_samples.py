@@ -54,6 +54,54 @@ SAMPLES = [
 ]
 
 
+EXPANDED_RANK_SAMPLES = [
+    ('Discord Safety', 'https://discord.com/safety', 'article'),
+    ('eBay', 'https://www.ebay.com/sch/i.html?_nkw=origami+paper', 'search'),
+    ('Amazon India', 'https://www.amazon.in/dp/B06XW45PMR', 'preview'),
+    ('Threads', 'https://www.threads.com/@nasa', 'article|preview'),
+    ('Spotify', 'https://www.spotify.com/us/safetyandprivacy/', 'article'),
+    ('IMDb', 'https://www.imdb.com/title/tt0111161/', 'preview'),
+    ('Ozon', 'https://www.ozon.ru/search/?text=origami', 'search'),
+    ('Walmart', 'https://www.walmart.com/search?q=origami+paper', 'search'),
+    ('Instructure', 'https://www.instructure.com/canvas', 'article'),
+    ('Roblox', 'https://about.roblox.com/', 'article'),
+    ('AliExpress', 'https://www.aliexpress.com/w/wholesale-origami-paper.html', 'search'),
+    ('Booking', 'https://www.booking.com/', 'article'),
+    ('Amazon Japan', 'https://www.amazon.co.jp/dp/B06XW45PMR', 'preview'),
+    ('Etsy', 'https://www.etsy.com/search?q=origami+paper', 'search'),
+    ('BBC UK', 'https://www.bbc.co.uk/news', 'headlines'),
+    ('Office', 'https://www.office.com/', 'article'),
+    ('BBC News', 'https://www.bbc.com/news', 'headlines'),
+    ('Docomo', 'https://www.docomo.ne.jp/english/', 'article'),
+    ('Disney Plus', 'https://www.disneyplus.com/', 'article'),
+    ('PayPal Security', 'https://www.paypal.com/us/security', 'article'),
+    ('Yandex Portal', 'https://ya.ru/', 'unavailable'),
+    ('YouTube Music', 'https://music.youtube.com/', 'unavailable'),
+    ('Amazon Germany', 'https://www.amazon.de/dp/B06XW45PMR', 'preview'),
+    ('Indeed', 'https://www.indeed.com/jobs?q=library', 'search'),
+    ('Adobe Help', 'https://helpx.adobe.com/photoshop/get-started.html', 'article'),
+    ('Rakuten', 'https://search.rakuten.co.jp/search/mall/origami/', 'search'),
+    ('Telegram FAQ', 'https://telegram.org/faq', 'article'),
+    ('VK Video', 'https://vkvideo.ru/', 'unavailable'),
+    ('MSN News', 'https://www.msn.com/en-us/news', 'headlines'),
+    ('USPS', 'https://www.usps.com/ship/letters.htm', 'article'),
+    ('DeepSeek', 'https://www.deepseek.com/', 'article'),
+    ('Cricbuzz', 'https://www.cricbuzz.com/cricket-news', 'headlines'),
+    ('DCInside', 'https://www.dcinside.com/', 'headlines'),
+    ('OK', 'https://ok.ru/', 'unavailable'),
+    ('Amazon UK', 'https://www.amazon.co.uk/dp/B06XW45PMR', 'preview'),
+    ('Flipkart', 'https://www.flipkart.com/search?q=origami+paper', 'search'),
+    ('DeepSeek Chat', 'https://chat.deepseek.com/', 'unavailable'),
+    ('Douyin', 'https://www.douyin.com/', 'unavailable'),
+    ('Prime Video', 'https://www.primevideo.com/', 'unavailable'),
+    ('Rutube', 'https://rutube.ru/', 'unavailable'),
+    ('Zillow Research', 'https://www.zillow.com/research/', 'headlines'),
+    ('Messenger', 'https://www.messenger.com/', 'article'),
+    ('Cricinfo', 'https://www.cricinfo.com/', 'headlines'),
+    ('Namu Wiki', 'https://namu.wiki/w/%ED%95%B4%EC%8B%9C%EA%B3%84', 'article'),
+]
+
+
 SUPPLEMENTARY_SAMPLES = [
     ('YouTube Channel', 'https://www.youtube.com/@NASA', 'preview'),
     ('Bing Sundial', 'https://www.bing.com/search?q=sundial', 'search'),
@@ -83,7 +131,6 @@ SUPPLEMENTARY_SAMPLES = [
     ('Python Docs', 'https://docs.python.org/3/tutorial/introduction.html', 'article'),
     ('W3Schools', 'https://www.w3schools.com/js/js_intro.asp', 'article'),
     ('GeeksforGeeks', 'https://www.geeksforgeeks.org/python/python-programming-language-tutorial/', 'article'),
-    ('BBC News', 'https://www.bbc.com/news', 'headlines'),
     ('Allrecipes', 'https://www.allrecipes.com/recipe/21014/good-old-fashioned-pancakes/', 'article'),
     ('wikiHow', 'https://www.wikihow.com/Make-a-Paper-Airplane', 'article'),
     ('Goodreads', 'https://www.goodreads.com/book/show/13496.A_Game_of_Thrones', 'article'),
@@ -99,7 +146,8 @@ SUPPLEMENTARY_SAMPLES = [
 
 def check_live_samples(driver):
     names = os.environ.get('PAPER_WINDOW_SAMPLES')
-    samples = [sample for sample in SAMPLES + SUPPLEMENTARY_SAMPLES if sample[0] in names.split(',')] if names else SAMPLES
+    ranked = SAMPLES + EXPANDED_RANK_SAMPLES
+    samples = [sample for sample in ranked + SUPPLEMENTARY_SAMPLES if sample[0] in names.split(',')] if names else ranked
     if not samples:
         raise ValueError('No matching public sample names')
     driver.request("/timeouts", {"pageLoad": 20000})

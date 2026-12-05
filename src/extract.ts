@@ -118,8 +118,8 @@ export function extract(): GuestView {
   function readingBlocks(root: Element, selector: string, lowerHeadings = false): ViewBlock[] {
     return Array.from(root.querySelectorAll(selector)).flatMap((node) => {
       if (node.closest(`aside, nav, footer, form, figure, header, .article-footer, ${notice}`)) return [];
-      const tag = node.tagName === "PRE" ? "pre" : node.matches("h2, h3")
-        ? lowerHeadings || node.tagName === "H3" ? "h3" : "h2" : "p";
+      const tag = node.tagName === "PRE" ? "pre" : node.matches("h2, h3, h4")
+        ? lowerHeadings || node.tagName !== "H2" ? "h3" : "h2" : "p";
       const content = text(node, tag === "pre");
       return content.trim() ? [{ tag, text: content }] : [];
     });
@@ -373,6 +373,15 @@ export function extract(): GuestView {
     const title = text(productTitle);
     const features = Array.from(document.querySelectorAll("#feature-bullets li .a-list-item"))
       .map((node) => text(node)).filter(Boolean);
+    if (!features.length) {
+      const fields = ["color", "brand", "material", "paper_size", "recommended_uses_for_product"];
+      for (const field of fields) {
+        const row = document.querySelector(`#productOverview_feature_div tr.po-${field}`);
+        const label = text(row?.querySelector('td:first-child') ?? null);
+        const value = text(row?.querySelector('td:nth-child(2)') ?? null);
+        if (label && value) features.push(`${label}: ${value}`);
+      }
+    }
     if (!title) return unavailable();
     return { kind: "preview", source, title, byline: text(document.querySelector("#bylineInfo")) || undefined,
       blocks: features.map((feature) => ({ tag: "p", text: feature })),
@@ -460,6 +469,8 @@ export function extract(): GuestView {
   const headlineLayouts = [
     { page: /^\/news\/?$/, selector: '#bbc-main a[data-testid="internal-link"]', heading: 'h2[data-testid="card-headline"]',
       origin: location.origin, route: /^\/news\/articles\/[a-z0-9]+\/?$/i, title: 'BBC News headlines' },
+    { page: /^\/news\/?$/, selector: '#main-content a[class*="PromoLink"][href*="/news/articles/"]', heading: 'span',
+      origin: location.origin, route: /^\/news\/articles\/[a-z0-9]+\/?$/i, title: 'BBC News headlines' },
     { page: /^\/$/, selector: 'main a[href^="https://news.yahoo.co.jp/pickup/"]', origin: 'https://news.yahoo.co.jp',
       route: /^\/pickup\/\d+\/?$/, title: 'Yahoo! JAPAN headlines' },
     { page: /^\/$/, selector: 'a[href*="dzen.ru/news/story/"]', origin: 'https://dzen.ru',
@@ -516,11 +527,15 @@ export function extract(): GuestView {
   const npmDoc = /^\/package\/(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+\/?$/i.test(location.pathname) ? document.querySelector('article #readme') : null;
   const googleDoc = /^\/[^/]+\/docs\/.+/.test(location.pathname) ? document.querySelector('article.devsite-article .devsite-article-body') : null;
   const osmAbout = /^\/about\/?$/.test(location.pathname) ? document.querySelector('#content .content-body .content-inner') : null;
-  const reference = readme ?? pythonDoc ?? w3Doc ?? gfgDoc ?? pypiDoc ?? npmDoc ?? googleDoc ?? osmAbout;
+  const telegramFaq = /^\/faq\/?$/.test(location.pathname) ? document.querySelector('#dev_page_content') : null;
+  const uspsGuide = /^\/ship\/letters\.htm\/?$/.test(location.pathname) ? document.querySelector('.iw_component .hero-text h1')?.closest('.iw_component') : null;
+  const reference = readme ?? pythonDoc ?? w3Doc ?? gfgDoc ?? pypiDoc ?? npmDoc ?? googleDoc ?? osmAbout ?? telegramFaq ?? uspsGuide;
   if (reference) {
     if (scrollLocked) return blocked();
-    const title = text(gfgDoc ? gfgDoc.closest('.article--viewer')?.querySelector('h1') ?? null : reference.querySelector('h1'));
-    const blocks = populatedSections(readingBlocks(reference, w3Doc ? ':scope > p, :scope > h2, :scope > h3' : 'p, h2, h3, pre'));
+    const titleNode = gfgDoc ? gfgDoc.closest('.article--viewer')?.querySelector('h1') : telegramFaq ? document.querySelector('#dev_page_title') : reference.querySelector('h1');
+    const title = text(titleNode ?? null);
+    const selector = w3Doc ? ':scope > p, :scope > h2, :scope > h3' : uspsGuide ? 'p, h2, h3, li:not(:has(p, ul, ol))' : telegramFaq ? 'p, h2, h3, h4, pre' : 'p, h2, h3, pre';
+    const blocks = populatedSections(readingBlocks(reference, selector));
     if (!title || !blocks.length) return unavailable();
     return { kind: "article", source: cleanSource, title, blocks,
       summary: "This view shows readable documentation. Open the original page for the full reference and examples." };
