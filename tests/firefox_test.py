@@ -577,6 +577,8 @@ def check_reference_layouts(driver, base):
         ('/package/paper-package/', 'article', 'Paper package', package),
         ('/search/docs/fundamentals/guide/', 'article', 'Developer guide', [['p', 'Read the public guide.'], ['h2', 'Example'], ['pre', 'print("guide")']]),
         ('/about/', 'article', 'Public map guide', [['p', 'Read about the map.'], ['h2', 'Local knowledge'], ['p', 'Use public roads.']]),
+        ('/en/article/boards/', 'article', 'Public board help', [['p', 'Use the public help guide.'], ['h2', 'Next steps'], ['p', 'Open the original control.']]),
+        ('/design/math-symbol-font/', 'article', 'Public design guide', [['h2', 'Design rule'], ['p', 'Choose a readable font.']]),
     ]:
         driver.request('/url', {'url': base + path})
         source = driver.view()
@@ -584,7 +586,11 @@ def check_reference_layouts(driver, base):
         assert driver.run("return document.querySelector('h1').textContent") == title
         assert driver.run("return [...document.querySelectorAll('main article > *')].map(e => [e.localName,e.textContent])") == blocks
         driver.back_to_source(source)
-    print('PASS: public dictionary definitions, package readmes and reference document boundaries', flush=True)
+    driver.request('/url', {'url': base + '/en/article/boards/?gate=1'})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == 'unavailable'
+    driver.back_to_source(source)
+    print('PASS: public dictionary definitions, package readmes, reference and Pinterest help boundaries', flush=True)
 
 
 def check_access_clipping_and_privacy(driver, base):

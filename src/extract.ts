@@ -486,6 +486,28 @@ export function extract(): GuestView {
     return { kind: 'headlines', source: cleanSource, title: headlineLayout.title, results };
   }
 
+  const pinHelp = /^\/[a-z]{2}(?:-[a-z]{2})?\/article\/[a-z0-9-]+\/?$/i.test(location.pathname) ? document.querySelector('pin-grid main#main-content article') : null;
+  if (pinHelp) {
+    if (scrollLocked) return blocked();
+    // This layout has no page-level light DOM heading. The public tab title identifies the article.
+    const title = /^(.*?)\s*\| Pinterest help$/i.exec(document.title)?.[1].trim();
+    const blocks = populatedSections(Array.from(pinHelp.querySelectorAll('pin-paragraph p, pin-paragraph pin-heading[level="2"]')).flatMap((node): ViewBlock[] => {
+      const content = text(node);
+      return content ? [{ tag: node.matches('pin-heading') ? 'h2' : 'p', text: content }] : [];
+    }));
+    if (!title || !blocks.some((block) => block.tag === 'p')) return unavailable();
+    return { kind: 'article', source: cleanSource, title, blocks, summary: 'This view shows the readable help article. Open the original page for controls and more details.' };
+  }
+
+  const pinGuide = /^\/[a-z0-9-]+\/[a-z0-9-]+\/?$/i.test(location.pathname) ? document.querySelector('main:has(> .guideSectionRoot)') : null;
+  if (pinGuide) {
+    if (scrollLocked) return blocked();
+    const title = text(document.querySelector('.guideHeaderStack h1'));
+    const blocks = populatedSections(readingBlocks(pinGuide, '.guideSectionRoot h2, .guideSectionRoot div[class*="TextBody_"]'));
+    if (!title || !blocks.some((block) => block.tag === 'p')) return unavailable();
+    return { kind: 'article', source: cleanSource, title, blocks, summary: 'This view shows readable guide text. Open the original page for images and examples.' };
+  }
+
   const readme = /^\/[a-z0-9_.-]+\/[a-z0-9_.-]+\/?$/i.test(location.pathname) ? document.querySelector('article.markdown-body.entry-content') : null;
   const pythonDoc = /^\/\d+(?:\.\d+)?\/[a-z0-9_-]+\/[a-z0-9_-]+\.html\/?$/i.test(location.pathname) ? document.querySelector('div.body > section') : null;
   const w3Doc = /^\/[a-z0-9_-]+\/[a-z0-9_-]+\.asp\/?$/i.test(location.pathname) ? document.querySelector('#main.w3-col') : null;

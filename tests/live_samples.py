@@ -55,6 +55,14 @@ SAMPLES = [
 
 
 SUPPLEMENTARY_SAMPLES = [
+    ('YouTube Channel', 'https://www.youtube.com/@NASA', 'preview'),
+    ('Bing Sundial', 'https://www.bing.com/search?q=sundial', 'search'),
+    ('Amazon Book', 'https://www.amazon.com/dp/0143127748', 'preview'),
+    ('LinkedIn Mozilla', 'https://www.linkedin.com/company/mozilla/', 'preview'),
+    ('Twitch NASA', 'https://www.twitch.tv/nasa/about', 'preview'),
+    ('Pinterest Help', 'https://help.pinterest.com/en/article/boards', 'article'),
+    ('Pinterest Guide', 'https://guide.pinterest.com/design/math-symbol-font/', 'article'),
+    ('Fandom Minecraft', 'https://minecraft.fandom.com/wiki/Crafting', 'article|preview'),
     ('Merriam-Webster', 'https://www.merriam-webster.com/dictionary/sundial', 'article|preview'),
     ('Cambridge Dictionary', 'https://dictionary.cambridge.org/dictionary/english/sundial', 'article|preview'),
     ('Wiktionary', 'https://en.wiktionary.org/wiki/sundial', 'article|preview'),

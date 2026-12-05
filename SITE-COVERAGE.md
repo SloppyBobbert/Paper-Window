@@ -27,7 +27,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 | 17 | linkedin.com | Preview-browser verified: [company page](https://www.linkedin.com/company/nasa/) after normal dismissal of an optional prompt. Firefox stopped at an access prompt. |
 | 18 | cloud.microsoft | Verified: [public Microsoft 365 landing information](https://m365.cloud.microsoft/), not an account workspace. |
 | 19 | baidu.com | Blocked: [public search](https://www.baidu.com/s?wd=paper+folding+tutorial) redirected to a security verification page. |
-| 20 | pinterest.com | Mixed: the [homepage](https://www.pinterest.com/) showed sign-up in the preview browser and a generic welcome article in Firefox. Public boards and pins remain unverified on the live site; owned fixtures are available. |
+| 20 | pinterest.com | Verified in Firefox: [public Help](https://help.pinterest.com/en/article/boards) and [public Guide](https://guide.pinterest.com/design/math-symbol-font/) articles. The homepage is mixed; live boards and pins remain unverified, with owned fixtures only. |
 | 21 | naver.com | Verified: [public search](https://search.naver.com/search.naver?query=paper+folding+tutorial), readable clipped result title. |
 | 22 | netflix.com | Verified: [Tudum editorial article](https://www.netflix.com/tudum/articles/la-bola-negra-awards). Streaming is outside Guest View. |
 | 23 | live.com | Redirect: [public Outlook product information](https://www.microsoft.com/en-us/microsoft-365/outlook/email-and-calendar-software-microsoft-outlook) produced a reading view. Private email remains untested and is not covered. |
@@ -60,7 +60,7 @@ Ranking source: [Similarweb worldwide top websites](https://www.similarweb.com/t
 
 ## Live Firefox toolbar checks
 
-On December 4, 2026, the temporary ZIP install in a visible Firefox 161.0 window confirmed 27 of the 45 non-adult ranked samples with matching source attribution. The other 18 samples did not produce their expected readable view in the source-checked runs. The following results include earlier smoke checks without the source-attribution assertion. No access prompt was closed:
+On December 4, 2026, the temporary ZIP install in a visible Firefox 161.0 window confirmed 27 of the 45 initial non-adult ranked samples with matching source attribution. Later alternate samples also confirmed public Pinterest documentation. The other 18 samples did not produce their expected readable view in the source-checked runs. The following results include earlier smoke checks without the source-attribution assertion. No access prompt was closed:
 
 - Wikipedia article, Google Search Help article, GitHub issue preview, and Microsoft Learn article: passed.
 - Yahoo! JAPAN headlines and Yahoo! JAPAN pickup preview: passed.
@@ -91,5 +91,7 @@ A follow-up Firefox audit confirmed the [NASA Science article](https://science.n
 Public index adapters also passed in Firefox on [NPR Science](https://www.npr.org/sections/science/) and [Ars Technica](https://arstechnica.com/); each produced ten headlines with direct links. A dedicated [GeeksforGeeks tutorial](https://www.geeksforgeeks.org/python/python-programming-language-tutorial/) adapter passed with 21 readable paragraphs. Both full Firefox fixture suites passed after these changes. The public index samples on Al Jazeera, CNN, Reuters, and The Verge displayed prompts. New York Times Science did not expose the expected readable layout. A later Dzen attempt redirected to sign-in; no prompt was bypassed.
 
 The Firefox reference audit and subsequent dedicated layout changes confirmed [Merriam-Webster](https://www.merriam-webster.com/dictionary/sundial) and [Wiktionary](https://en.wiktionary.org/wiki/sundial) definition previews, [PyPI](https://pypi.org/project/requests/) and [npm](https://www.npmjs.com/package/react) README reading views, [Google Developers](https://developers.google.com/search/docs/fundamentals/seo-starter-guide), and the public [OpenStreetMap information page](https://www.openstreetmap.org/about). [Apple Support](https://support.apple.com/guide/mac-help/welcome/mac) previously produced a generic reading view. Both full Firefox fixture suites passed for the new layouts. Cambridge Dictionary, crates.io, and Cloudflare Docs returned unavailable. The Mozilla Support sample did not produce matching source attribution; it is not counted as verified.
+
+The alternate ranked-page audit returned unavailable on the YouTube video/channel, Bing search, Amazon product, LinkedIn company, Twitch About, and Fandom wiki samples. A YouTube channel preview occurred during a diagnostic visit but did not repeat in the source-checked run. Pinterest Help and Guide passed in Firefox after dedicated text-layout changes; this does not verify live boards or pins. Both full fixture suites passed.
 
 For each new case, use an ordinary public visit first. Keep links and content boundaries in this file, not a copy of the live page. Add a synthetic fixture and rerun the Firefox tests against the directory and ZIP. Do not count an access refusal or an untested fixture as a verified live reader.
