@@ -6,7 +6,7 @@ A minimal Firefox extension for logged-out visitors interrupted by promotional s
 
 https://github.com/user-attachments/assets/fded5891-6214-46ca-8d01-12592b07f9a1
 
-*Recorded in desktop Firefox 161.0 across Instagram, Pinterest, and Reddit.*
+*Recorded in an automated desktop Firefox 161.0 profile across Instagram, Pinterest, and Reddit.*
 
 ## What it does
 
@@ -22,13 +22,13 @@ Requires desktop **Firefox 142+**.
 
 ### Quick install (prebuilt)
 
-Download `paper-window-0.1.0.xpi` (or `paper-window-0.1.0.zip`) from **[Releases](https://github.com/SloppyBobbert/Paper-Window/releases/latest)** (also mirrored in [release/](release/)).
+Download `paper-window-0.1.0.xpi` (or `paper-window-0.1.0.zip`) from **[Releases](https://github.com/SloppyBobbert/Paper-Window/releases/latest)** (mirrored as `paper-window.xpi` and `paper-window.zip` in [release/](release/)).
 
 - **Standard Firefox (Temporary Add-on):**
   1. Open `about:debugging#/runtime/this-firefox`.
   2. Click **Load Temporary Add-on…**.
   3. Select the downloaded `paper-window-0.1.0.xpi` or `paper-window-0.1.0.zip`.
-- **Firefox Developer Edition / Nightly (persistent install):** Set `xpinstall.signatures.required` to `false` in `about:config`, then install `paper-window-0.1.0.xpi` via `about:addons` → gear icon → **Install Add-on From File…**.
+- **Firefox Developer Edition / Nightly (persistent install):** Set `xpinstall.signatures.required` to `false` in `about:config`, then install `paper-window-0.1.0.xpi` via `about:addons` → gear icon → **Install Add-on From File…**
 
 ### Build from source
 
@@ -37,7 +37,7 @@ npm ci
 npm run release
 ```
 
-Load `web-ext-artifacts/paper-window.zip` (or `dist/manifest.json` during development) via `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…**, then pin **Paper Window** to your toolbar and click it on an interrupted public page.
+Load `web-ext-artifacts/paper-window.zip` (or `dist/manifest.json` during development) via `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…**, then click the **Paper Window** icon in the toolbar on an interrupted public page.
 
 ## Documentation
 
