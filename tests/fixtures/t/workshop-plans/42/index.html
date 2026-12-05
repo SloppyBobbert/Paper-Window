@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Synthetic Discourse topic</title>
+<body class="archetype-regular">
+<main>
+  <div id="topic-title"><h1><a class="fancy-title">Plans for the workshop</a></h1></div>
+  <aside><p>SIDEBAR_MARKER</p></aside>
+  <div class="cooked"><p>UNSCOPED_COOKED_MARKER</p></div>
+  <div data-post-number="1">
+    <div class="cooked">
+      <p>We are planning a shared workshop.</p>
+      <h2>Opening hours</h2><p>Open the workshop every Friday.</p>
+      <h3>Example schedule</h3>
+      <pre><code>const day = "Friday";
+console.log(day);</code></pre>
+      <p>Bring your own tools.</p>
+      <aside><p>POST_ASIDE_MARKER</p></aside>
+      <nav><p>POST_NAV_MARKER</p></nav>
+      <h2>Empty section marker</h2>
+      <p hidden>HIDDEN_TOPIC_MARKER</p>
+      <p style="visibility: hidden">INVISIBLE_TOPIC_MARKER</p>
+      <p aria-hidden="true">ARIA_HIDDEN_TOPIC_MARKER</p>
+      <div style="height: 0; overflow: hidden"><p>CLIPPED_TOPIC_MARKER</p></div>
+    </div>
+  </div>
+  <div data-post-number="2"><div class="cooked"><p>REPLY_MARKER</p></div></div>
+  <section><p>ACTIVITY_MARKER</p></section>
+</main>
+<div role="dialog" class="user-card" style="height: 0; overflow: hidden"></div>
+<dialog><p>Sign in to continue reading</p><button onclick="this.closest('dialog').close()">Not now</button></dialog>
+<script>
+  if (location.search.includes("prompt")) document.querySelector("dialog").showModal();
+</script>
+</body>
+</html>

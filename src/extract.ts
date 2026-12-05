@@ -3,6 +3,7 @@ import type { GuestView, ViewBlock, ViewImage } from "./view";
 // Firefox copies this function into the active tab, without its enclosing scope.
 export function extract(): GuestView {
   const cleanSource = location.origin + location.pathname;
+  const discourse = document.body.classList.contains("archetype-regular");
   const item = /^\/item\/?$/.test(location.pathname) ? new URLSearchParams(location.search).get("id") : null;
   const thread = item && /^\d+$/.test(item) ? document.querySelector(".fatitem") : null;
   const question = /^\/questions\/\d+(?:\/[^/]+)?\/?$/.test(location.pathname) ? document.querySelector("#question") : null;
@@ -10,7 +11,7 @@ export function extract(): GuestView {
     ? document.querySelector("#mw-content-text > .mw-parser-output") : null;
   // Only retain narrowly validated routing values, never arbitrary queries or fragments.
   const safeQuery = new URLSearchParams();
-  if (!question && !wiki) {
+  if (!question && !wiki && !discourse) {
     for (const [key, value] of new URLSearchParams(location.search)) {
       if ((["id", "page", "p"].includes(key) && /^\d{1,12}$/.test(value)) ||
           (["lang", "locale"].includes(key) && /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(value))) safeQuery.set(key, value);
@@ -239,6 +240,19 @@ export function extract(): GuestView {
       break;
     }
     return { kind: "preview", source, title, summary, blocks };
+  }
+
+  // Discourse is host-independent; never turn a reply URL into the original post.
+  if (discourse) {
+    if (!/^\/t\/[^/]+\/\d+(?:\/1)?\/?$/.test(location.pathname)) return unavailable();
+    if (scrollLocked) return blocked();
+    const original = document.querySelector('[data-post-number="1"] .cooked');
+    const title = text(document.querySelector('#topic-title h1 .fancy-title'));
+    if (!original || !title) return unavailable();
+    const blocks = populatedSections(readingBlocks(original, "p, h2, h3, pre"));
+    if (!blocks.length) return unavailable();
+    return { kind: "preview", source, title, blocks,
+      summary: "This view shows the original topic post. Replies and activity are excluded. Open the original page for the discussion." };
   }
 
   const issue = /^\/[^/]+\/[^/]+\/issues\/\d+\/?$/.test(location.pathname)

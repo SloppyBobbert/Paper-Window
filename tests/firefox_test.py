@@ -317,6 +317,41 @@ def check_public_layouts(driver, base):
     print("PASS: Reddit expansion, Quora first answer, TikTok caption, news body and gates", flush=True)
 
 
+def check_discourse_topic(driver, base):
+    topic = base + "/t/workshop-plans/42/"
+    driver.request("/url", {"url": topic + "?utm_source=test#comment"})
+    original = driver.run("return document.body.innerHTML")
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
+    assert driver.run("return document.querySelector('h1').textContent") == "Plans for the workshop"
+    assert driver.run("return [...document.querySelectorAll('main article > *')].map(e => [e.localName, e.textContent])") == [
+        ["p", "We are planning a shared workshop."],
+        ["h2", "Opening hours"],
+        ["p", "Open the workshop every Friday."],
+        ["h3", "Example schedule"],
+        ["pre", 'const day = "Friday";\nconsole.log(day);'],
+        ["p", "Bring your own tools."],
+    ]
+    assert "Replies and activity are excluded" in driver.run("return document.body.innerText")
+    assert driver.run("return document.querySelector('footer a').href") == topic
+    driver.back_to_source(source)
+    assert driver.run("return document.body.innerHTML") == original
+
+    driver.run("history.replaceState(null, '', location.pathname + '2/')")
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+    assert not driver.run("return !!document.querySelector('main article')")
+    driver.back_to_source(source)
+
+    driver.request("/url", {"url": topic + "?prompt"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+    assert "We are planning" not in driver.run("return document.body.innerText")
+    driver.back_to_source(source)
+    assert driver.run("return document.querySelector('dialog').matches(':modal')")
+    print("PASS: Discourse original post, ordered blocks, excluded replies, clean link, reply route and prompt safety", flush=True)
+
+
 def check_access_clipping_and_privacy(driver, base):
     sensitive = "&token=TOKEN_SECRET&password=PASSWORD_SECRET&email=EMAIL_SECRET&redirect=REDIRECT_SECRET#FRAGMENT_SECRET"
     cases = [(mode, True) for mode in ["public", "signin", "subscribe", "clipped"]]
@@ -387,8 +422,9 @@ def main():
     executable = os.environ.get("GECKODRIVER") or shutil.which("geckodriver")
     if not executable:
         raise SystemExit("Set GECKODRIVER or put geckodriver on PATH.")
-    if not (ROOT / "dist/manifest.json").exists():
-        raise SystemExit("Build the extension first with npm run build.")
+    addon = (ROOT / os.environ.get("PAPER_WINDOW_ADDON", "dist")).resolve()
+    if not (addon / "manifest.json").is_file() and not (addon.is_file() and addon.suffix in {".zip", ".xpi"}):
+        raise SystemExit("Build with npm run build, or set PAPER_WINDOW_ADDON to a built directory or extension archive.")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -415,8 +451,8 @@ def main():
                 "browserName": "firefox", "moz:firefoxOptions": options,
             }}})
             driver.session = "/session/" + session["sessionId"]
-            print("Firefox", session["capabilities"]["browserVersion"], flush=True)
-            driver.request("/moz/addon/install", {"path": str(ROOT / "dist"), "temporary": True})
+            print(f'Firefox {session["capabilities"]["browserVersion"]} — add-on: {addon.name}', flush=True)
+            driver.request("/moz/addon/install", {"path": str(addon), "temporary": True})
             base = f"http://127.0.0.1:{server.server_port}"
             check_article(driver, base)
             check_restricted_pages(driver, base)
@@ -424,6 +460,7 @@ def main():
             check_public_layouts(driver, base)
             check_discussion_and_reference_layouts(driver, base)
             check_github_issue(driver, base)
+            check_discourse_topic(driver, base)
             check_access_clipping_and_privacy(driver, base)
             check_view_layout(driver, base)
         finally:

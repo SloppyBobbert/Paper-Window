@@ -8,12 +8,14 @@ Use Node.js 22.12 or later and desktop Firefox 142 or later.
 
 ```sh
 npm ci
-npm run build
+npm run release
 ```
+
+The release command checks, builds, and creates `web-ext-artifacts/paper-window.zip`. This archive is for temporary installation. It is not signed or published.
 
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
 2. Select **Load Temporary Add-on**.
-3. Select `dist/manifest.json`.
+3. Select `web-ext-artifacts/paper-window.zip`. If you use `npm run build` instead, select `dist/manifest.json`.
 4. Open a web page and click **Open Guest View** in the toolbar. If the button is not in the toolbar, find it in the Extensions menu.
 
 Guest View uses the light or dark color setting from Firefox. The view does not keep a saved copy. To open it again after a reload, click the button on the source page.
@@ -37,8 +39,9 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory tests/fixtures
 - **Reddit:** An individual text post can show its title, author, and readable paragraphs. Guest View labels collapsed posts **Preview**. Use **Read more** on Reddit to expand the post, then open a new view. Comments are not included.
 - **Quora:** A question can show the readable text of its first answer. Guest View labels a collapsed answer **Preview**. It does not open other answers or expand the answer for you.
 - **Hacker News:** An [item discussion](https://news.ycombinator.com/item?id=8863) can show the submission text and up to five readable comments. Open the original page to see the full thread.
-- **Stack Overflow:** A [question page](https://stackoverflow.com/questions/231767/what-does-the-yield-keyword-do-in-python) can show the question, code blocks, and one readable answer. Guest View shows the accepted answer first if it is readable. It does not copy comments or open other answer pages.
+- **Stack Overflow:** A [question page](https://stackoverflow.com/questions/1789945/how-to-check-whether-a-string-contains-a-substring-in-javascript) can show the question, code blocks, and one readable answer. Guest View shows the accepted answer first if it is readable. It does not copy comments or open other answer pages.
 - **GitHub issues:** A public [issue page](https://github.com/react/react/issues/24502) can show its original description, headings, and code as a **Preview**. Comments and activity are excluded; pull requests and Discussions are not supported by this adapter.
+- **Discourse:** A public [topic page](https://discuss.python.org/t/add-a-packaging-category/353) can show the original post, headings, and code as a **Preview**. Replies and activity are excluded. A link to a specific reply does not open a preview of the original post.
 - **Wikipedia:** An [article page](https://en.wikipedia.org/wiki/Tabulating_machine) can show text and section headings. Open the original page for images, lists, and references.
 - **MDN:** Public [JavaScript guides](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types) can show the introduction, prose, section headings, and code in reading order. The table of contents and article footer are omitted.
 - **News:** The reading view works with article layouts such as those on NASA Science, AP News, and ProPublica. A recognized sign-in prompt blocks the view. If a site shows a partial article with a clear preview label, the view can show that excerpt. Not all publishers use these layouts.
@@ -48,12 +51,13 @@ Guest View uses the active tab. It does not fetch hidden text, dismiss prompts, 
 ## Run the checks
 
 ```sh
-npm run typecheck
-npm run build
-npm run lint
+npm run release
 npm test
+PAPER_WINDOW_ADDON=web-ext-artifacts/paper-window.zip npm test
 ```
 
 For future layouts, first inspect a public page in the browser without signing in or dismissing access gates. Record the public URL, visible reading boundaries, and exclusions, then add a synthetic local fixture and real-toolbar assertions for reading order, visibility, and access prompts. Public browser observations establish what a live layout exposes; fixture verification establishes real toolbar/extension behavior on that synthetic layout, not continued live-site compatibility. Do not infer live support from a passing fixture alone.
 
-The last command needs Python 3, Firefox, and [geckodriver](https://github.com/mozilla/geckodriver/releases) 0.36 or later. Put `geckodriver` on `PATH` or set `GECKODRIVER` to its path. Set `FIREFOX_BINARY` if geckodriver cannot find Firefox. The test creates a fresh Firefox profile and uses the real toolbar button against local fixtures.
+Both test commands need Python 3, Firefox, and [geckodriver](https://github.com/mozilla/geckodriver/releases) 0.36 or later. Put `geckodriver` on `PATH` or set `GECKODRIVER` to its path. Set `FIREFOX_BINARY` if geckodriver cannot find Firefox. The tests create a fresh Firefox profile and use the real toolbar button against local fixtures. The first test installs `dist/`; the second installs the ZIP.
+
+Before a demo or release, open the public samples above in a signed-out browser. Check the title, content order, and the **Preview** label where applicable. If a prompt blocks the page, record that result and do not pass the prompt. Record the date, browser version, public URL, and result. Do not save page copies, account data, or screenshots in Git.

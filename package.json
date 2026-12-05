@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "lint": "web-ext lint --source-dir dist",
+    "release": "npm run typecheck && npm run build && npm run lint && web-ext build --source-dir dist --artifacts-dir web-ext-artifacts --filename paper-window.zip --overwrite-dest",
     "test": "python3 tests/firefox_test.py"
   },
   "engines": {
