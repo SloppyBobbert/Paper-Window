@@ -1,13 +1,17 @@
 import { extract } from "./extract";
+import { birthdateOf, loadSettings } from "./settings";
 import type { GuestView } from "./view";
 
 browser.action.onClicked.addListener(async (tab) => {
   let view: GuestView;
   try {
     if (tab.id === undefined) throw new Error("No active tab");
+    const settings = await loadSettings();
+    const birth = birthdateOf(settings);
     const [injection] = await browser.scripting.executeScript({
       target: { tabId: tab.id },
       func: extract,
+      args: [{ allowAgeGate: settings.allowAgeGate && birth !== null, birth }],
     });
     const result = injection?.result as Awaited<ReturnType<typeof extract>> | undefined;
     if (!result) throw new Error("No extraction result");

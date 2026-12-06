@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The Moon understood the assignment | TikTok</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #000; color: #eee; }
+    main { padding: 12px; }
+    .stage { position: relative; inline-size: 270px; block-size: 480px; }
+    .stage video, .stage img { position: absolute; inset: 0; inline-size: 270px; block-size: 480px; object-fit: cover; }
+    .meta { display: flex; gap: 12px; margin-block-start: 8px; color: #bbb; }
+    #loginModalContentContainer {
+      position: fixed; inset-inline-end: 12px; inset-block-start: 12px; inline-size: 300px;
+      padding: 16px; background: #fff; color: #111; border: 1px solid #ccc; z-index: 50;
+    }
+    .skip { display: inline-block; margin-block-start: 8px; padding: 4px 10px; border: 1px solid #888; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="stage" data-e2e="feed-video">
+      <video></video>
+      <img src="/cover.svg" alt="The Moon understood the assignment" width="270" height="480">
+    </div>
+    <p><a href="/@nasa">NASA</a></p>
+    <div data-e2e="video-desc">The Moon understood the assignment</div>
+    <div class="meta">
+      <span data-e2e="like-count">264.8K</span>
+      <span data-e2e="comment-count">2145</span>
+      <span data-e2e="favorite-count">20.8K</span>
+      <span data-e2e="share-count">11.9K</span>
+    </div>
+  </main>
+  <div id="loginModalContentContainer" data-e2e="login-modal" role="dialog" aria-modal="true">
+    <div id="login-modal">
+      <p>Log in to TikTok</p>
+      <p>Use QR code</p>
+      <div class="skip" role="button"
+           onclick="document.body.dataset.skipped = '1'; this.closest('#loginModalContentContainer').remove()">Skip</div>
+    </div>
+  </div>
+</body>
+</html>

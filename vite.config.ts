@@ -7,7 +7,7 @@ export default defineConfig({
     // Firefox serializes the extractor function. Keep its helpers in its scope.
     minify: false,
     rolldownOptions: {
-      input: { viewer: "viewer.html", background: "src/background.ts" },
+      input: { viewer: "viewer.html", options: "options.html", background: "src/background.ts" },
       output: { entryFileNames: "[name].js" },
     },
   },

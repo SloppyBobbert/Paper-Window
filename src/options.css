@@ -1,0 +1,136 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f4ef, #141311);
+  --surface: light-dark(#ffffff, #1c1b18);
+  --ink: light-dark(#1b1a17, #edeae3);
+  --muted: light-dark(#635e56, #9e988d);
+  --line: light-dark(#e3dfd6, #2d2b26);
+  --accent-btn: light-dark(#1f4e6d, #264257);
+  --warn-ink: light-dark(#7a4b19, #e6bd88);
+  --focus: light-dark(#1f4e6d, #8ec2e6);
+  --shadow-sm: light-dark(0 1px 2px rgb(27 26 23 / 0.05), 0 1px 2px rgb(0 0 0 / 0.35));
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  display: grid;
+  place-items: start center;
+  padding: clamp(1rem, 5vw, 3rem) 1rem;
+}
+
+.sheet {
+  inline-size: min(38rem, 100%);
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.wordmark {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.kind-tag {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+h1 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+
+.lede {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+
+.fieldset {
+  display: grid;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--line);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+}
+
+.label {
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+input[type="checkbox"] {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin-top: 0.2rem;
+  flex: none;
+  accent-color: var(--accent-btn);
+}
+
+input[type="date"] {
+  flex: none;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.status {
+  min-block-size: 1.2rem;
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.status[data-state="error"] {
+  color: var(--warn-ink);
+}
+
+@media (max-width: 30rem) {
+  .row {
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+}

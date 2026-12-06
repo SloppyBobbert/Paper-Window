@@ -31,10 +31,11 @@ flowchart TD
     H --> I["Open one-use viewer.html#uuid -> delete key on read"]
 ```
 
-1. **On-demand injection (`src/background.ts`)**: Clicking `browser.action` executes `extract()` into the active tab via `browser.scripting.executeScript`. Because Firefox serializes `extract()` standalone into the page context, all helper functions reside inside `extract()` and `vite.config.ts` disables minification (`minify: false`) to preserve scope safely.
+1. **On-demand injection (`src/background.ts`)**: Clicking `browser.action` reads local settings, then executes `extract({ allowAgeGate, birth })` into the active tab via `browser.scripting.executeScript`. Because Firefox serializes `extract()` standalone into the page context, all helper functions reside inside `extract()` (it references no module scope) and `vite.config.ts` disables minification (`minify: false`) to preserve scope safely.
 2. **Gate classification & in-place dismissal (`src/extract.ts`)**: `dialogSelector` scans open `<dialog>`, `[role="dialog"]`, `[aria-modal="true"]`, `#gateway-content`, Reddit `<auth-flow-modal>` (including open shadow roots), and TikTok `#login-modal`, while ignoring tiny non-modal tooltips such as TikTok's mute/unmute badge.
+   - TikTok is handled before the generic gate logic. Its login nag has a single `Skip` control that advances to a birthday gate, so Paper Window never clicks it. A `/@user/video/<id>` page returns a pin built from the visible cover image, caption, author, and stats; a `/@user/` page returns the header/bio and, when TikTok renders it, a video grid.
    - If every active dialog matches a promotional prompt and exposes an on-screen `Close`, `Skip`, `Not now`, or guest button (`[data-e2e="modal-close-inner-button"]`, `[data-testid="app-bar-close"]`, `svg[aria-label="Close"]`), Paper Window clicks it and returns `{ kind: "continued" }` without opening a new tab.
-   - If any overlay matches a paywall (`#gateway-content`, `[data-paywall]`, *"Subscribe to continue reading"*, *"Sign in to continue reading"*), age verification (such as TikTok's secondary birthday prompt), or login wall with no dismiss control, it refuses cleanly and renders **Sign-in required**.
+   - If any overlay matches a paywall (`#gateway-content`, `[data-paywall]`, *"Subscribe to continue reading"*, *"Sign in to continue reading"*), age verification (such as TikTok's birthday prompt), or login wall with no dismiss control, it refuses cleanly and renders **Sign-in required**. The one exception is the opt-in TikTok age gate: when enabled and a local birthdate is present, Paper Window fills that exact date and clicks `Next`.
 3. **Visible-DOM extraction & image copying (`src/extract.ts`)**: `visible()`, `exposed()`, `collectText()`, and `renderedBlock()` filter out `[hidden]`, `[aria-hidden="true"]`, `[inert]`, `clip` / `clip-path`, `mask-image`, blurred nodes, off-viewport boxes, overflow-clipped text ranges, and text occluded by active prompts, while keeping `<br>`, block breaks, and `<pre>` formatting. `copyImage()` converts rendered images to WebP (`0.9` quality, max `1200px`) on canvas and retries CORS-blocked elements once with `fetch(..., { mode: "cors", credentials: "omit", cache: "reload" })`.
 4. **Isolated one-use Guest View (`viewer.html`, `src/viewer.ts`, `src/viewer.css`)**: `background.ts` stores the `GuestView` payload under `crypto.randomUUID()` in `browser.storage.session` and opens `viewer.html#<uuid>`. On load, `viewer.ts` reads the key, **immediately deletes it from `browser.storage.session`**, strips the URL hash, validates `http:` / `https:` links and `data:image/(webp|png);base64,` payloads, renders all text strictly through `.textContent`, provides an accessible keyboard `<dialog>` lightbox, and adapts automatically to `prefers-color-scheme`.
 
@@ -107,16 +108,18 @@ You can also override paths with `FIREFOX_BINARY=/path/to/firefox` and `GECKODRI
 
 | Path | Purpose |
 | :--- | :--- |
-| `src/background.ts` | Click handler, `executeScript` injection, one-use session handoff |
+| `src/background.ts` | Click handler, settings load, `executeScript` injection, one-use session handoff |
+| `src/settings.ts` | Local settings shape, defaults, validation, and `browser.storage.local` read/write |
 | `src/extract.ts` | Gate detection, modal dismissal, DOM visibility filtering, site adapters |
 | `src/view.ts` | Shared `GuestView`, `BoardCard`, and `ViewImage` TypeScript types |
 | `src/viewer.ts` | Session cleanup, DOM validation, card/reading layout, `<dialog>` lightbox |
 | `src/viewer.css` | Editorial light (`#f6f4ef`) / dark (`#141311`) stylesheet and layout grid |
 | `viewer.html` | Isolated extension viewer page shell |
-| `public/manifest.json` | MV3 manifest, minimal permissions, CSP policy |
+| `options.html`, `src/options.ts`, `src/options.css` | Default-off settings page for the TikTok age-gate opt-in and local birthdate |
+| `public/manifest.json` | MV3 manifest, module background, `options_ui`, minimal permissions, CSP policy |
 | `vite.config.ts` | Non-minified `firefox142` production build config |
-| `tests/firefox_test.py` | 6-suite Marionette/WebDriver regression runner inside real Firefox |
-| `tests/fixtures/` | Offline HTML & SVG fixtures for pins, boards, Reddit, TikTok, NYT, and gates |
+| `tests/firefox_test.py` | 7-suite Marionette/WebDriver regression runner inside real Firefox |
+| `tests/fixtures/` | Offline HTML & SVG fixtures for pins, boards, Reddit, TikTok video/age gate, NYT, and gates |
 | `release/` | Mirrored prebuilt `.xpi`, `.zip`, and `SHA256SUMS` |
 | `.github/workflows/ci.yml` | CI workflow running `npm ci && npm run release && npm test` |
 
@@ -128,13 +131,20 @@ You can also override paths with `FIREFOX_BINARY=/path/to/firefox` and `GECKODRI
 | Pinterest boards | Renders visible thumbnails (up to 24), keyboard lightbox, and exposed `/pin/` links (or preview thumbnails + notice if server-withheld). |
 | Instagram | First click activates the Close button (`svg[aria-label="Close"]`); second click opens the post photo and caption or a uniform 4:5 profile grid. |
 | Reddit | Dismisses `<auth-flow-modal>` shadow-DOM prompts or extracts `<shreddit-post>` title, byline, and body text (or photo on image-only posts). |
-| TikTok | Dismisses optional guest/skip modals, extracts visible profile or caption text when readable, and stops at Sign-in required if TikTok advances to a birthday/age gate. Doesn't really work :(. China 1, Me 0|
+| TikTok | Extracts a visible video's cover, caption, author, and stats without clicking the login nag's `Skip` (which leads to a birthday gate); extracts profile header/bio and rendered video grids. If TikTok shows its birthday gate, it refuses by default; an opt-in setting enters a locally stored birthdate and clicks `Next`. |
 | X | Dismisses promotional reply/signup modals (`[data-testid="app-bar-close"]` / `[aria-label="Close"]`) and extracts visible `Post by @handle` text (plus CORS-readable images). |
 | News articles | Opens visible `<article>` / `<main>` paragraphs in a reading view (verified on NPR and NYT previews); `#gateway-content` and paywalls stop at Sign-in required. |
+
+## Settings
+
+The options page exposes one optional control (add-ons manager → Paper Window → Options):
+
+- **Pass TikTok age gates** — off by default. When enabled with a saved birthdate, Paper Window fills that exact month/day/year on TikTok's birthday gate and clicks `Next`. With the setting off, birthday gates stop at Sign-in required. The date is stored only in `browser.storage.local`, used only on TikTok's own form, and never sent to the extension author or any third party.
 
 ## Privacy & Security
 
 - **Minimal permissions:** Requests only `activeTab`, `scripting`, and `storage`, and declares `data_collection_permissions.required: ["none"]` — no host permissions, no background web requests, no telemetry.
+- **Local-only birthdate:** The TikTok age-gate option is off by default. Any birthdate you save is kept in `browser.storage.local` on this device and is used only to fill TikTok's own birthday form when you turn the option on.
 - **Strict Extension CSP:** `default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'`.
 - **URL & tracking hygiene:** Strips query strings down to allowlisted pagination/locale keys (`id`, `page`, `p`, `lang`, `locale`), removes outbound trackers (`utm_*`, `fbclid`, `gclid`, `epik`, `mc_*`, `ref_src`, `source`, `igshid`), and omits site cookies (`credentials: "omit"`) on CORS image fetches.
 

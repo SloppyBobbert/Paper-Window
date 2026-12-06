@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paper Window Settings</title>
+</head>
+<body>
+  <main class="sheet">
+    <header class="masthead">
+      <span class="wordmark">Paper Window</span>
+      <span class="kind-tag">Settings</span>
+    </header>
+
+    <h1>Settings</h1>
+    <p class="lede">Paper Window opens public pages in a clean guest view. These options stay on this device.</p>
+
+    <form id="settings">
+      <section class="fieldset" aria-label="TikTok age gates">
+        <div class="row">
+          <div>
+            <label class="label" for="allowAgeGate">Pass TikTok age gates</label>
+            <p class="hint">Off by default. When on, Paper Window enters the birthdate below on TikTok’s birthday gate and clicks Next. It never signs in and never bypasses anything else.</p>
+          </div>
+          <input type="checkbox" id="allowAgeGate" role="switch">
+        </div>
+        <div class="row">
+          <div>
+            <label class="label" for="birthdate">Birthdate</label>
+            <p class="hint">Stored only in this browser’s extension storage. Paper Window sends it nowhere except into TikTok’s own birthday form, and only when the option above is on.</p>
+          </div>
+          <input type="date" id="birthdate" min="1900-01-01">
+        </div>
+      </section>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+  <script type="module" src="./src/options.ts"></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The Moon understood the assignment | TikTok</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #000; color: #eee; }
+    main { padding: 12px; }
+    .stage { position: relative; inline-size: 270px; block-size: 480px; }
+    .stage video, .stage img { position: absolute; inset: 0; inline-size: 270px; block-size: 480px; object-fit: cover; }
+    .meta { display: flex; gap: 12px; margin-block-start: 8px; color: #bbb; }
+    #loginModalContentContainer {
+      position: fixed; inset-inline-end: 12px; inset-block-start: 12px; inline-size: 320px;
+      padding: 16px; background: #fff; color: #111; border: 1px solid #ccc; z-index: 50;
+    }
+    [data-e2e="select-container"] { margin-block-end: 8px; padding: 6px; border: 1px solid #999; cursor: pointer; }
+    [data-e2e="select-list"] { max-block-size: 120px; overflow: auto; border: 1px solid #ddd; }
+    [role="option"] { padding: 2px 6px; cursor: pointer; }
+    [role="option"]:hover { background: #eee; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="stage" data-e2e="feed-video">
+      <video></video>
+      <img src="/cover.svg" alt="The Moon understood the assignment" width="270" height="480">
+    </div>
+    <p><a href="/@nasa">NASA</a></p>
+    <div data-e2e="video-desc">The Moon understood the assignment</div>
+    <div class="meta">
+      <span data-e2e="like-count">264.8K</span>
+      <span data-e2e="comment-count">2145</span>
+      <span data-e2e="favorite-count">20.8K</span>
+      <span data-e2e="share-count">11.9K</span>
+    </div>
+  </main>
+
+  <div id="loginModalContentContainer" data-e2e="login-modal" role="dialog" aria-modal="true">
+    <div id="login-modal">
+      <h2>When’s your birthday?</h2>
+      <p>To use TikTok, you need to enter your birthdate.</p>
+      <div data-e2e="select-container" role="combobox" aria-label="Month. Double-tap for more options" aria-expanded="false">
+        <div>Month</div>
+        <div data-e2e="select-list" role="listbox" style="display:none"></div>
+      </div>
+      <div data-e2e="select-container" role="combobox" aria-label="Day. Double-tap for more options" aria-expanded="false">
+        <div>Day</div>
+        <div data-e2e="select-list" role="listbox" style="display:none"></div>
+      </div>
+      <div data-e2e="select-container" role="combobox" aria-label="Year. Double-tap for more options" aria-expanded="false">
+        <div>Year</div>
+        <div data-e2e="select-list" role="listbox" style="display:none"></div>
+      </div>
+      <button data-e2e="next-button" type="button">Next</button>
+    </div>
+  </div>
+
+  <script>
+    const months = ["January", "February", "March", "April", "May", "June", "July",
+      "August", "September", "October", "November", "December"];
+    const values = [
+      months,
+      Array.from({ length: 31 }, (_, i) => String(i + 1)),
+      Array.from({ length: 127 }, (_, i) => String(2026 - i)),
+    ];
+    document.querySelectorAll('[data-e2e="select-container"]').forEach((container, index) => {
+      const list = container.querySelector('[data-e2e="select-list"]');
+      for (const value of values[index]) {
+        const option = document.createElement('div');
+        option.setAttribute('role', 'option');
+        option.textContent = value;
+        option.addEventListener('click', () => {
+          container.dataset.value = value;
+          list.style.display = 'none';
+          container.setAttribute('aria-expanded', 'false');
+        });
+        list.append(option);
+      }
+      container.addEventListener('click', (event) => {
+        if (event.target.closest('[role="option"]')) return;
+        list.style.display = 'block';
+        container.setAttribute('aria-expanded', 'true');
+      });
+    });
+    document.querySelector('[data-e2e="next-button"]').addEventListener('click', () => {
+      const chosen = [...document.querySelectorAll('[data-e2e="select-container"]')].map((node) => node.dataset.value);
+      const complete = chosen.every(Boolean);
+      document.body.dataset.submitted = complete ? "1" : "0";
+      document.body.dataset.birthdate = chosen.join("-");
+      if (complete) document.querySelector('#loginModalContentContainer').remove();
+    });
+  </script>
+</body>
+</html>

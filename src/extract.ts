@@ -1,7 +1,16 @@
+import type { Birthdate } from "./settings";
 import type { BoardCard, GuestView, ViewImage } from "./view";
 
-// Firefox serializes this function into the active tab without enclosing module scope.
-export async function extract(): Promise<GuestView | { kind: "continued" }> {
+export type ExtractOptions = {
+  allowAgeGate?: boolean;
+  birth?: Birthdate | null;
+};
+
+// Firefox serializes this function into the active tab without enclosing module scope,
+// so every runtime helper must stay inside the function body.
+export async function extract(options?: ExtractOptions): Promise<GuestView | { kind: "continued" }> {
+  const allowAgeGate = options?.allowAgeGate === true && !!options?.birth;
+  const birth = options?.birth ?? null;
   const cleanSource = location.origin + location.pathname;
   const safeQuery = new URLSearchParams();
   for (const [key, value] of new URLSearchParams(location.search)) {
@@ -308,6 +317,166 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     return promoSignal.test(content) && !hardRestriction.test(content);
   }
 
+  // TikTok needs its own path: its login nag has a single "Skip" control that advances to a
+  // birthday gate, so the generic dialog handling below would click straight into a wall.
+  if (isTikTok) {
+    const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+    const press = (element: Element) => {
+      const init: MouseEventInit = { bubbles: true, cancelable: true, view: window };
+      for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
+        element.dispatchEvent(new MouseEvent(type, init));
+      }
+    };
+
+    const loginNodes = Array.from(document.querySelectorAll(
+      '#loginModalContentContainer, [data-e2e="login-modal"]',
+    )).filter((node) => visible(node, node.getBoundingClientRect(), true));
+    const ageGate = loginNodes.some((node) => /birthday|birthdate/i.test(node.textContent ?? ""));
+
+    async function passAgeGate(date: Birthdate): Promise<boolean> {
+      const root = loginNodes.find((node) => node.querySelector('[data-e2e="select-container"]')) ?? loginNodes[0];
+      if (!root) return false;
+      const combos = Array.from(root.querySelectorAll('[data-e2e="select-container"]'));
+      const combo = (prefix: string) =>
+        combos.find((node) => (node.getAttribute("aria-label") ?? "").toLowerCase().startsWith(prefix)) ?? null;
+      const monthCombo = combo("month");
+      const dayCombo = combo("day");
+      const yearCombo = combo("year");
+      if (!monthCombo || !dayCombo || !yearCombo) return false;
+
+      const months = ["January", "February", "March", "April", "May", "June", "July",
+        "August", "September", "October", "November", "December"];
+
+      const choose = async (container: Element, match: (label: string) => boolean, fallback: number) => {
+        press(container.firstElementChild ?? container);
+        await sleep(120);
+        const options = Array.from(container.querySelectorAll('[data-e2e="select-list"] [role="option"]'));
+        const option = options.find((node) => match((node.textContent ?? "").trim())) ?? options[fallback];
+        if (!option) return false;
+        press(option);
+        await sleep(90);
+        return true;
+      };
+
+      if (!(await choose(monthCombo, (label) => label.toLowerCase() === months[date.month - 1].toLowerCase(), date.month - 1))) return false;
+      if (!(await choose(dayCombo, (label) => label === String(date.day), date.day - 1))) return false;
+      if (!(await choose(yearCombo, (label) => label === String(date.year), -1))) return false;
+
+      const next = Array.from(root.querySelectorAll('[data-e2e="next-button"]'))
+        .find((node) => visible(node, node.getBoundingClientRect(), true));
+      if (!(next instanceof HTMLElement)) return false;
+      press(next);
+      for (let i = 0; i < 8; i++) {
+        const stillGated = Array.from(document.querySelectorAll(
+          '#loginModalContentContainer, [data-e2e="login-modal"]',
+        )).some((node) => /birthday|birthdate/i.test(node.textContent ?? "")
+          && visible(node, node.getBoundingClientRect(), true));
+        if (!stillGated) return true;
+        await sleep(150);
+      }
+      return false;
+    }
+
+    if (ageGate) {
+      if (!allowAgeGate || !birth) {
+        return signInRequired("tiktok.com is showing a birthday gate. Turn on “Pass TikTok age gates” in Paper Window settings, or complete the gate on the page and try again.");
+      }
+      if (!(await passAgeGate(birth))) {
+        return signInRequired("Paper Window could not pass TikTok’s birthday gate. Complete it on the page and try again.");
+      }
+    }
+
+    const videoMatch = /^\/(@[a-z0-9._-]+)\/video\/\d+\/?$/i.exec(location.pathname);
+    if (videoMatch) {
+      const handle = videoMatch[1];
+      const captionNode = Array.from(document.querySelectorAll('[data-e2e="video-desc"], [data-e2e="browse-video-desc"]'))
+        .find((node) => visible(node, node.getBoundingClientRect(), true)) ?? null;
+      const caption = text(captionNode, true);
+      const author = Array.from(document.querySelectorAll(`a[href="/${handle}"]`))
+        .map((node) => text(node, true))
+        .find(Boolean) ?? handle;
+
+      const video = document.querySelector('[data-e2e="feed-video"] video, video');
+      const videoRect = video?.getBoundingClientRect();
+      const cover = (videoRect ? Array.from(document.querySelectorAll("img")).find((node) => {
+        if (!(node instanceof HTMLImageElement) || node.naturalWidth < 120 || node.naturalHeight < 120) return false;
+        const rect = node.getBoundingClientRect();
+        return Math.abs(rect.left - videoRect.left) < 8 && Math.abs(rect.top - videoRect.top) < 8 &&
+          Math.abs(rect.width - videoRect.width) < 8 && Math.abs(rect.height - videoRect.height) < 8;
+      }) : undefined) ?? Array.from(document.querySelectorAll("img")).find((node) =>
+        node instanceof HTMLImageElement && node.alt === caption && node.naturalWidth >= 120) ?? null;
+      const image = cover instanceof HTMLImageElement ? await copyImage(cover, true, true) : undefined;
+
+      const stats = [
+        ["Likes", '[data-e2e="like-count"]'],
+        ["Comments", '[data-e2e="comment-count"]'],
+        ["Saves", '[data-e2e="favorite-count"]'],
+        ["Shares", '[data-e2e="share-count"]'],
+      ].map(([label, selector]) => {
+        const value = text(document.querySelector(selector), true);
+        return value ? `${label} ${value}` : "";
+      }).filter(Boolean).join(" · ");
+
+      if (!caption && !image) return unavailable("No readable public video details were found on this TikTok page.");
+      return {
+        kind: "pin",
+        kindLabel: "Video",
+        source: cleanSource,
+        title: author,
+        image,
+        caption: [caption, stats].filter(Boolean).join("\n\n") || undefined,
+      };
+    }
+
+    const profileMatch = /^\/@[a-z0-9._-]+\/?$/i.exec(location.pathname);
+    if (profileMatch) {
+      const handle = profileMatch[1];
+      const title = text(document.querySelector('[data-e2e="user-title"]'), true);
+      const sub = text(document.querySelector('[data-e2e="user-subtitle"]'), true);
+      const bio = text(document.querySelector('[data-e2e="user-bio"]'), true);
+
+      const cards: BoardCard[] = [];
+      const seen = new Set<string>();
+      for (const anchor of Array.from(document.querySelectorAll(`a[href^="/${handle}/video/"]`))) {
+        const href = link(anchor, true);
+        if (!href || !/(?:^|\.)tiktok\.com$/i.test(href.hostname)) continue;
+        const img = anchor.querySelector("img");
+        if (!(img instanceof HTMLImageElement) || img.naturalWidth < 120) continue;
+        const key = href.origin + href.pathname;
+        if (seen.has(key)) continue;
+        const thumbnail = await copyImage(img, true, true);
+        if (!thumbnail) continue;
+        seen.add(key);
+        cards.push({ image: thumbnail, pin: key, linkLabel: "Open video" });
+        if (cards.length >= 18) break;
+      }
+
+      if (cards.length) {
+        return {
+          kind: "board",
+          kindLabel: "Videos",
+          layout: "uniform",
+          source: cleanSource,
+          title: title || handle,
+          subtitle: [sub ? `@${sub.replace(/^@/, "")}` : "", bio].filter(Boolean).join(" · ") || undefined,
+          cards,
+        };
+      }
+
+      if (title) {
+        return {
+          kind: "article",
+          kindLabel: "Profile",
+          source: cleanSource,
+          title,
+          byline: sub ? `@${sub.replace(/^@/, "")}` : undefined,
+          paragraphs: bio ? [bio] : [],
+        };
+      }
+    }
+  }
+
   // 1. Fixed non-dialog access gates (e.g. "Sign in to continue reading" / "Subscribe to continue reading").
   if (Array.from(document.querySelectorAll("body *")).some((node) => {
     if (getComputedStyle(node).position !== "fixed" || !visible(node, node.getBoundingClientRect(), true)) return false;
@@ -353,8 +522,12 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       });
 
     if (guestControl instanceof HTMLElement) {
-      guestControl.click();
-      return { kind: "continued" };
+      // TikTok's "Skip" advances to its birthday gate instead of leaving the page, so never
+      // click it. Handled TikTok pages return earlier; this guards any fallback path.
+      if (!(isTikTok && /^skip$/i.test(controlLabel(guestControl)))) {
+        guestControl.click();
+        return { kind: "continued" };
+      }
     }
 
     const hasModal = !!document.querySelector("dialog:modal") ||

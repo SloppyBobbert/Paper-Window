@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="480" viewBox="0 0 270 480">
+  <rect width="270" height="480" fill="#0d1b2a"/>
+  <circle cx="135" cy="180" r="92" fill="#e8e4da"/>
+  <circle cx="108" cy="158" r="16" fill="#c9c4b8"/>
+  <circle cx="164" cy="206" r="11" fill="#c9c4b8"/>
+  <circle cx="148" cy="128" r="7" fill="#c9c4b8"/>
+  <text x="135" y="420" fill="#e8e4da" font-family="system-ui, sans-serif" font-size="18" text-anchor="middle">The Moon</text>
+</svg>

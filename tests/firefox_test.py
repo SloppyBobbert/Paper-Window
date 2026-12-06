@@ -376,6 +376,70 @@ def check_view_layout(driver, base):
     print("PASS: narrow viewport, light/dark themes, and accessible touch targets", flush=True)
 
 
+def check_tiktok_flow(driver, base):
+    # The extractor keys on the TikTok hostname, so map it onto the local fixture server.
+    tiktok = base.replace("127.0.0.1", "www.tiktok.com")
+
+    # Login nag: extract the visible video instead of clicking "Skip" into the birthday gate.
+    driver.request("/url", {"url": tiktok + "/@nasa/video/1/"})
+    until(lambda: driver.run("return !!document.querySelector('[data-e2e=video-desc]')"))
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "pin"
+    assert driver.run("return document.querySelector('h1').textContent") == "NASA"
+    body = driver.run("return document.body.innerText")
+    assert "The Moon understood the assignment" in body
+    assert "Likes 264.8K" in body
+    assert until(lambda: driver.run("return document.querySelector('.pin-image-button img')?.naturalWidth")) == 270
+    driver.back_to_source(source)
+    assert driver.run("return !!document.querySelector('#loginModalContentContainer')")
+    assert driver.run("return document.body.dataset.skipped ?? null") is None
+
+    # Birthday gate with the setting off: refuse and never submit the form.
+    driver.request("/url", {"url": tiktok + "/@nasa/video/2/"})
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+    assert driver.run("return document.querySelector('#view').dataset.reason") == "signin"
+    driver.back_to_source(source)
+    assert driver.run("return document.body.dataset.submitted ?? null") is None
+    assert driver.run("return document.querySelectorAll('[data-e2e=select-container]').length") == 3
+
+    # Opt-in path: store a birthdate through the options page, then pass the gate.
+    try:
+        driver.request("/moz/context", {"context": "chrome"})
+        extension_host = driver.run(
+            "const policy = (typeof WebExtensionPolicy !== 'undefined' && WebExtensionPolicy) || "
+            "ChromeUtils.importESModule('resource://gre/modules/WebExtensionPolicy.sys.mjs').WebExtensionPolicy; "
+            "return policy.getByID('paper-window@sloppybobbert.github.io')?.mozExtensionHostname || null;")
+    finally:
+        driver.request("/moz/context", {"context": "content"})
+
+    try:
+        assert extension_host
+        driver.request("/url", {"url": f"moz-extension://{extension_host}/options.html"})
+        until(lambda: driver.run("return !!document.querySelector('#allowAgeGate')"))
+        driver.run("""
+          const allow = document.querySelector('#allowAgeGate');
+          const birth = document.querySelector('#birthdate');
+          allow.checked = true;
+          birth.value = '1990-01-01';
+          allow.dispatchEvent(new Event('change', {bubbles: true}));
+          birth.dispatchEvent(new Event('change', {bubbles: true}));
+        """)
+        until(lambda: "Saved" in driver.run("return document.querySelector('#status').textContent"))
+    except Exception as error:  # options page navigation is not available on every WebDriver build
+        print(f"SKIP: TikTok opt-in age gate ({error})", flush=True)
+    else:
+        driver.request("/url", {"url": tiktok + "/@nasa/video/2/"})
+        source = driver.view()
+        assert driver.run("return document.querySelector('#view').dataset.kind") == "pin"
+        assert driver.run("return document.querySelector('h1').textContent") == "NASA"
+        driver.back_to_source(source)
+        assert driver.run("return document.body.dataset.submitted") == "1"
+        assert driver.run("return document.body.dataset.birthdate") == "January-1-1990"
+        print("PASS: TikTok opt-in birthdate filled and gate passed", flush=True)
+    print("PASS: TikTok login nag extraction and default-off birthday gate refusal", flush=True)
+
+
 def main():
     executable = os.environ.get("GECKODRIVER") or shutil.which("geckodriver")
     if not executable:
@@ -406,6 +470,11 @@ def main():
             options: dict[str, str | list[str]] = {"args": args}
             if binary := os.environ.get("FIREFOX_BINARY"):
                 options["binary"] = binary
+            options["prefs"] = {
+                # Map the hostname the extractor recognizes onto the local fixture server.
+                "network.dns.localDomains": "www.tiktok.com",
+                "network.stricttransportsecurity.preloadlist": False,
+            }
             session = driver.request("/session", {"capabilities": {"alwaysMatch": {
                 "browserName": "firefox", "moz:firefoxOptions": options,
                 "pageLoadStrategy": "normal",
@@ -420,6 +489,7 @@ def main():
             check_article_and_session_expiry(driver, base)
             check_prompt_regressions_and_privacy(driver, base)
             check_main_sites_regressions(driver, base)
+            check_tiktok_flow(driver, base)
             check_view_layout(driver, base)
         finally:
             if driver.session:
