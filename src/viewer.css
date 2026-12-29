@@ -86,12 +86,58 @@ body {
 }
 
 .masthead-source {
+  margin-inline-end: auto;
   color: var(--muted);
+  text-underline-offset: 3px;
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.masthead-source a { color: inherit; }
+
+#modes:not([hidden]) {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-subtle);
+}
+
+#modes button {
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 0.86rem/1.25 system-ui, sans-serif;
+  padding: 0.5rem 0.85rem;
+  cursor: pointer;
+}
+
+#modes button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+#modes button:hover { color: var(--ink); }
+
+#website {
+  min-block-size: calc(100dvh - var(--masthead-h));
+  overflow: auto;
+  isolation: isolate;
+  contain: paint;
+}
+
+@media (max-width: 620px) {
+  .masthead-inner { flex-wrap: wrap; gap: 0.5rem; }
+  .masthead-source { margin-inline-end: 0; max-width: 45%; }
+  #copy-label { display: none; }
+  #modes { flex-basis: 100%; }
+  #modes button { flex: 1; min-height: 44px; }
 }
 
 .sheet {

@@ -10,7 +10,20 @@ export type BoardCard = { linkLabel?: string; caption?: string } & (
   | { image?: undefined; pin: string }
 );
 
-export type GuestView =
+export type WebsiteElement = {
+  tag: string;
+  style: Record<string, string>;
+  children: (WebsiteElement | string)[];
+  href?: string;
+  image?: ViewImage | number;
+};
+
+export type Website = {
+  root: WebsiteElement;
+  background: string;
+};
+
+export type GuestView = { website?: Website } & (
   | {
       kind: "pin";
       source: string;
@@ -45,4 +58,5 @@ export type GuestView =
       reason?: "signin" | "unavailable";
       source?: string;
       message: string;
-    };
+    }
+);

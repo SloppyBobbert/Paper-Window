@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Harbor Journal</title>
+<style>
+  body { background: #f8faff; font: 16px/1.5 Georgia, serif; }
+  main { margin: auto; max-width: 850px; padding: 18px; background: #ffeedd; }
+  h1 { color: #17416a; font: bold 32px/1.2 sans-serif; margin: 0 0 18px; }
+  section { display: grid; grid-template-columns: 160px 1fr; gap: 20px; }
+  img { display: block; border-radius: 8px; }
+  #covered, #cover { position: absolute; left: 10px; top: 370px; margin: 0; }
+  #cover { width: 240px; height: 36px; background: white; }
+</style>
+<main>
+  <h1>Harbor Journal</h1>
+  <section>
+    <a href="pin/rosemary/?token=secret#private" onclick="return false"><img width="160" height="100" src="rosemary.svg" alt="Rosemary crackers"></a>
+    <p>Browse <strong>local recipes</strong> from our <a href="article.html?page=2&amp;token=secret#private" onclick="return false">Friday edition</a>.</p>
+  </section>
+  <span id="covered">Covered draft</span><div id="cover"></div>
+  <span hidden>Hidden draft</span><div style="height:0;overflow:hidden">Clipped draft</div>
+  <form><label>Private field<input value="private value"></label></form>
+  <a href="javascript:alert(1)">Bad link</a>
+  <script>window.sourceOnly = true;</script>
+</main>
+</html>

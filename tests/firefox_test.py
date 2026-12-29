@@ -69,17 +69,65 @@ class Driver:
         self.click(ACTION)
         self.request("/moz/context", {"context": "content"})
 
-    def view(self):
+    def view(self, *, website=False):
         source = self.request("/window")
         previous = self.request("/window/handles")
         self.click_action()
         self.new_window(previous)
-        until(lambda: self.run("return location.protocol === 'moz-extension:' && !!document.querySelector('main h1')?.textContent"))
+        until(lambda: self.run("return location.protocol === 'moz-extension:' && !!document.querySelector('#view h1')?.textContent && !document.querySelector('#view').hasAttribute('aria-busy')"))
+        if not website and self.run("return document.querySelector('#view').hidden"):
+            self.click('#reader-mode')
         return source
 
     def back_to_source(self, handle):
         self.request("/window", method="DELETE")
         self.switch(handle)
+
+
+def check_website_view(driver, base):
+    driver.request('/url', {'url': base + '/website.html'})
+    original = driver.run('return document.body.innerHTML')
+    source = driver.view(website=True)
+    assert driver.run("return document.querySelector('#website-mode')?.getAttribute('aria-pressed')") == 'true'
+    assert driver.run("return document.querySelector('#view').hidden")
+    site = "const site = document.querySelector('#website').shadowRoot; "
+    assert driver.run(site + "return getComputedStyle(site.querySelector('h1')).color") == 'rgb(23, 65, 106)'
+    assert driver.run(site + "return getComputedStyle(site.querySelector('section')).display") == 'grid'
+    assert driver.run(site + "return getComputedStyle(site.querySelector('section')).columnGap") == '20px'
+    assert driver.run(site + "return getComputedStyle(site.querySelector('main')).backgroundColor") == 'rgb(255, 238, 221)'
+    assert driver.run(site + "return site.querySelector('strong').textContent") == 'local recipes'
+    assert not driver.run(site + "return !!site.querySelector('script, style, iframe, form, input, [onclick], [srcset]')")
+    html = driver.run(site + 'return site.innerHTML')
+    for excluded in ['secret', 'private', 'Hidden draft', 'Clipped draft', 'Covered draft', 'Private field', 'javascript:', 'sourceOnly']:
+        assert excluded not in html, excluded
+    assert driver.run(site + "return [...site.querySelectorAll('a')].map(a => a.href)") == [
+        base + '/pin/rosemary/', base + '/article.html?page=2']
+    assert until(lambda: driver.run(site + "return site.querySelector('img').naturalWidth")) == 480
+    zoom = next(iter(driver.run(site + "return site.querySelector('button')").values()))
+    driver.request(f'/element/{zoom}/click', {})
+    assert driver.run("return !!document.querySelector('dialog:modal img')")
+    driver.press('dialog:modal', '\ue00c')
+    assert not driver.run("return !!document.querySelector('dialog:modal')")
+    driver.click('#reader-mode')
+    assert driver.run("return !document.querySelector('#view').hidden && document.querySelector('#website').hidden")
+    assert 'Browse local recipes' in driver.run('return document.body.innerText')
+    driver.click('#website-mode')
+    assert driver.run("return !document.querySelector('#website').hidden")
+    previous = driver.request('/window/handles')
+    website_tab = driver.request('/window')
+    link = next(iter(driver.run(site + "return site.querySelector('a')").values()))
+    driver.request(f'/element/{link}/click', {})
+    driver.new_window(previous)
+    until(lambda: driver.run('return location.href') == base + '/pin/rosemary/')
+    driver.back_to_source(website_tab)
+    driver.back_to_source(source)
+    assert driver.run('return document.body.innerHTML') == original
+    driver.run("document.querySelector('main').style.pointerEvents='none'")
+    source = driver.view(website=True)
+    assert driver.run("return document.querySelector('#modes').hidden && !document.querySelector('#view').hidden")
+    assert driver.run("return document.querySelector('#view h1').textContent") == 'Harbor Journal'
+    driver.back_to_source(source)
+    print('PASS: Website View layout, filtered HTML, zoom, public links, and Reader View switch', flush=True)
 
 
 def check_guest_control_and_preview(driver, base):
@@ -99,7 +147,9 @@ def check_guest_control_and_preview(driver, base):
 
     # 2. Explicitly labeled excerpt stays a Preview and excludes hidden/clipped text.
     driver.request("/url", {"url": base + "/preview.html"})
-    source = driver.view()
+    source = driver.view(website=True)
+    assert driver.run("return document.querySelector('#website').shadowRoot.textContent.trim()") == 'Work on the east pier starts Friday.'
+    driver.click('#reader-mode')
     assert driver.run("return document.querySelector('#view').dataset.kind") == "preview"
     assert driver.run("return document.querySelector('.label').textContent") == "Preview"
     assert driver.run("return [...document.querySelectorAll('article p')].map(p => p.textContent)") == [
@@ -115,7 +165,13 @@ def check_board_and_pin_flow(driver, base):
     # Public board interrupted by a promotional signup dialog without a close control.
     driver.request("/url", {"url": base + "/board.html?promotion"})
     original = driver.run("return document.body.innerHTML")
-    source = driver.view()
+    source = driver.view(website=True)
+    site = "const site = document.querySelector('#website').shadowRoot; "
+    assert driver.run(site + "return [...site.querySelectorAll('img')].map(i => i.alt)") == [
+        'Rosemary crackers', 'Cranberry tartlets']
+    assert driver.run(site + "return site.querySelector('a img')?.closest('a').href") == base + '/pin/rosemary/'
+    assert 'Sign up' not in driver.run(site + 'return site.textContent')
+    driver.click('#reader-mode')
     board_view = driver.request("/window")
     assert driver.run("return document.querySelector('#view').dataset.kind") == "board"
     assert driver.run("return document.querySelector('h1').textContent") == "Holiday appetizers"
@@ -209,6 +265,7 @@ def check_board_and_pin_flow(driver, base):
         assert driver.run("return document.querySelector('#view').dataset.reason") == "signin"
         assert driver.run("return document.querySelector('h1').textContent") == "Sign-in required"
         assert not driver.run("return !!document.querySelector('.cards')")
+        assert driver.run("return document.querySelector('#modes').hidden && !document.querySelector('#website').shadowRoot")
         driver.back_to_source(source)
         assert driver.run("return document.body.innerHTML") == original
         selector = "#required:modal" if query == "required" else "#signup-wall:not([hidden])"
@@ -267,6 +324,8 @@ def check_prompt_regressions_and_privacy(driver, base):
             assert driver.run("return [...document.querySelectorAll('article p')].map(p => p.textContent)") == [
                 "Readable public paragraph."]
             assert "Article text beneath" not in content
+            snapshot = driver.run("return document.querySelector('#website').shadowRoot.textContent")
+            assert 'Readable public paragraph.' in snapshot and 'Article text beneath' not in snapshot
         elif mode == "signup_empty":
             # Negative regression: signup prompt on a page with no usable guest content.
             assert kind == "unavailable"
@@ -460,6 +519,7 @@ def main():
             print(f'Firefox {session["capabilities"]["browserVersion"]} ({mode}) — add-on: {addon.name}', flush=True)
             driver.request("/moz/addon/install", {"path": str(addon), "temporary": True})
             base = f"http://127.0.0.1:{server.server_port}"
+            check_website_view(driver, base)
             check_guest_control_and_preview(driver, base)
             check_board_and_pin_flow(driver, base)
             check_article_and_session_expiry(driver, base)

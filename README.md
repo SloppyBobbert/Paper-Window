@@ -10,13 +10,17 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/SloppyBobbert/Paper-Window" alt="MIT License"></a>
 </p>
 
-Dismiss optional signup modals or open already-rendered public pages in a clean Firefox Guest View.
+Use Firefox to browse public pages without an account. Click Paper Window to use the site’s optional guest button or open a temporary copy.
+
+**Website View** opens by default when Paper Window can copy the visible area. It keeps the site's layout, colors, and available fonts. Follow public links or enlarge images. Select **Reader View** for the simplified layout. If the layout cannot be copied, Reader View opens instead.
+
+The copy is static. Scripts, forms, video players, and remote fonts do not run in it. Scroll the original page and click Paper Window again to copy another area. Required sign-in and age checks stay in place.
 
 https://github.com/user-attachments/assets/4144ad89-050f-46cc-9904-145c704e012c
 
 ## How It Works
 
-Paper Window is a Manifest V3 Firefox extension built with zero persistent content scripts and zero remote requests. Everything runs only when you click the toolbar button (`src/background.ts`):
+Paper Window is a Manifest V3 Firefox extension. It runs on the active tab only when you click the toolbar button (`src/background.ts`):
 
 ```mermaid
 flowchart TD
@@ -29,6 +33,7 @@ flowchart TD
     G --> H["Sanitize URL & store under random UUID in session"]
     D --> H
     H --> I["Open one-use viewer.html#uuid -> delete key on read"]
+    I --> J["Show Website View, Reader View, or the access notice"]
 ```
 
 1. **On-demand injection (`src/background.ts`)**: Clicking `browser.action` executes `extract()` into the active tab via `browser.scripting.executeScript`. Because Firefox serializes `extract()` standalone into the page context, all helper functions reside inside `extract()` and `vite.config.ts` disables minification (`minify: false`) to preserve scope safely.
@@ -36,12 +41,12 @@ flowchart TD
    - If every active dialog matches a promotional prompt and exposes an on-screen `Close`, `Skip`, `Not now`, or guest button (`[data-e2e="modal-close-inner-button"]`, `[data-testid="app-bar-close"]`, `svg[aria-label="Close"]`), Paper Window clicks it and returns `{ kind: "continued" }` without opening a new tab.
    - If any overlay matches a paywall (`#gateway-content`, `[data-paywall]`, *"Subscribe to continue reading"*, *"Sign in to continue reading"*), age verification (such as TikTok's secondary birthday prompt), or login wall with no dismiss control, it refuses cleanly and renders **Sign-in required**.
 3. **Visible-DOM extraction & image copying (`src/extract.ts`)**: `visible()`, `exposed()`, `collectText()`, and `renderedBlock()` filter out `[hidden]`, `[aria-hidden="true"]`, `[inert]`, `clip` / `clip-path`, `mask-image`, blurred nodes, off-viewport boxes, overflow-clipped text ranges, and text occluded by active prompts, while keeping `<br>`, block breaks, and `<pre>` formatting. `copyImage()` converts rendered images to WebP (`0.9` quality, max `1200px`) on canvas and retries CORS-blocked elements once with `fetch(..., { mode: "cors", credentials: "omit", cache: "reload" })`.
-4. **Isolated one-use Guest View (`viewer.html`, `src/viewer.ts`, `src/viewer.css`)**: `background.ts` stores the `GuestView` payload under `crypto.randomUUID()` in `browser.storage.session` and opens `viewer.html#<uuid>`. On load, `viewer.ts` reads the key, **immediately deletes it from `browser.storage.session`**, strips the URL hash, validates `http:` / `https:` links and `data:image/(webp|png);base64,` payloads, renders all text strictly through `.textContent`, provides an accessible keyboard `<dialog>` lightbox, and adapts automatically to `prefers-color-scheme`.
+4. **Isolated one-use Guest View (`viewer.html`, `src/viewer.ts`, `src/viewer.css`)**: `background.ts` stores the `GuestView` payload under `crypto.randomUUID()` in `browser.storage.session` and opens `viewer.html#<uuid>`. On load, `viewer.ts` reads the key, **immediately deletes it from `browser.storage.session`**, strips the URL hash, validates `http:` / `https:` links and `data:image/(webp|png);base64,` payloads, and creates text nodes instead of parsing site HTML. Website View rebuilds permitted elements in a shadow root with selected computed styles. It reuses copied images and does not request additional resources. Both views support keyboard image enlargement.
 
 ## Running Locally
 
 > [!NOTE]
-> Requires desktop Firefox 142 or newer (`strict_min_version: "142.0"` in `public/manifest.json`).
+> Requires desktop Firefox 142 or newer. For Website View, build the `guest-view` branch using Option 3. The published 0.1.2 archives do not include it.
 
 https://github.com/user-attachments/assets/acbecf51-c551-4045-9d65-6e55223f0543
 
@@ -73,7 +78,7 @@ shasum -a 256 -c release/SHA256SUMS
 **Prerequisites:** Node.js `^20.19.0 || >=22.12.0`, desktop Firefox 142+, plus Python 3 and `geckodriver` (`brew install geckodriver` on macOS) if running the automated browser test suite.
 
 ```sh
-git clone https://github.com/SloppyBobbert/Paper-Window.git
+git clone --branch guest-view https://github.com/SloppyBobbert/Paper-Window.git
 cd Paper-Window
 npm ci
 npm run build       # builds dist/
@@ -115,7 +120,7 @@ You can also override paths with `FIREFOX_BINARY=/path/to/firefox` and `GECKODRI
 | `viewer.html` | Isolated extension viewer page shell |
 | `public/manifest.json` | MV3 manifest, minimal permissions, CSP policy |
 | `vite.config.ts` | Non-minified `firefox142` production build config |
-| `tests/firefox_test.py` | 6-suite Marionette/WebDriver regression runner inside real Firefox |
+| `tests/firefox_test.py` | Firefox toolbar tests for both views, guest controls, and access limits |
 | `tests/fixtures/` | Offline HTML & SVG fixtures for pins, boards, Reddit, TikTok, NYT, and gates |
 | `release/` | Mirrored prebuilt `.xpi`, `.zip`, and `SHA256SUMS` |
 | `.github/workflows/ci.yml` | CI workflow running `npm ci && npm run release && npm test` |

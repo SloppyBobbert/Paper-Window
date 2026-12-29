@@ -1,17 +1,19 @@
-import type { BoardCard, GuestView, ViewImage } from "./view";
+import type { BoardCard, GuestView, ViewImage, WebsiteElement } from "./view";
 
 // Firefox serializes this function into the active tab without enclosing module scope.
 export async function extract(): Promise<GuestView | { kind: "continued" }> {
   const cleanSource = location.origin + location.pathname;
-  const safeQuery = new URLSearchParams();
-  for (const [key, value] of new URLSearchParams(location.search)) {
-    if ((["id", "page", "p"].includes(key) && /^\d{1,12}$/.test(value)) ||
-        (["lang", "locale"].includes(key) && /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(value))) {
-      safeQuery.set(key, value);
+  function publicUrl(url: URL): string {
+    const safeQuery = new URLSearchParams();
+    for (const [key, value] of url.searchParams) {
+      if ((["id", "page", "p"].includes(key) && /^\d{1,12}$/.test(value)) ||
+          (["lang", "locale"].includes(key) && /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(value))) {
+        safeQuery.set(key, value);
+      }
     }
+    return url.origin + url.pathname + (safeQuery.size ? `?${safeQuery}` : "");
   }
-  const source = cleanSource + (safeQuery.size ? `?${safeQuery}` : "");
-
+  const source = publicUrl(new URL(location.href));
   const isPinterest = /(?:^|\.)pinterest\.com$/i.test(location.hostname);
   const isInstagram = /(?:^|\.)instagram\.com$/i.test(location.hostname);
   const isReddit = /(?:^|\.)reddit\.com$/i.test(location.hostname);
@@ -238,7 +240,15 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     };
   }
 
-  async function copyImage(
+  const copiedImages = new Map<Element, ViewImage>();
+
+  async function copyImage(element: Element | null, ignoreOverlay = false, allowCover = false) {
+    const image = await readImage(element, ignoreOverlay, allowCover);
+    if (element && image) copiedImages.set(element, image);
+    return image;
+  }
+
+  async function readImage(
     element: Element | null,
     ignoreOverlay = false,
     allowCover = false,
@@ -289,6 +299,115 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         return;
       }
     }
+  }
+
+  // Build a static tree only after Reader View has accepted this page.
+  function present(data: Exclude<GuestView, { kind: "unavailable" }>, root: Element | null): GuestView {
+    if (!root) return data;
+    const images = data.kind === "board" ? data.cards.map(card => card.image) :
+      data.kind === "pin" ? [data.image] : [];
+    const range = document.createRange();
+    let remaining = 1200;
+    let imageBudget = 2_000_000;
+    let hasContent = false;
+    const exclude = `script, style, noscript, template, iframe, object, embed, canvas, video, audio, svg,
+      form, input, select, textarea, button, [role="button"], [contenteditable], [role="textbox"],
+      aside, [hidden], [inert], [aria-hidden="true"], ${paywallSelector}, ${dialogSelector}`;
+
+    function websiteImage(node: HTMLImageElement, rect: DOMRect): WebsiteElement["image"] {
+      if (!visible(node, rect) || !exposed(node, rect) || rect.width < 20 || rect.height < 20 ||
+          ["cover", "none"].includes(getComputedStyle(node).objectFit)) return;
+      const cached = copiedImages.get(node);
+      if (cached) {
+        const index = images.indexOf(cached);
+        if (index >= 0) return index;
+      }
+      if (imageBudget <= 0) return;
+      try {
+        const image = drawImageToDataUrl(node, node.alt);
+        if (!image || image.src.length > imageBudget) return;
+        imageBudget -= image.src.length;
+        return image;
+      } catch {
+        return; // Never fetch additional resources for a snapshot.
+      }
+    }
+
+    function readableText(child: Text, parent: HTMLElement, css: CSSStyleDeclaration) {
+      if (css.color === "rgba(0, 0, 0, 0)" || css.webkitTextFillColor === "rgba(0, 0, 0, 0)") return false;
+      range.selectNodeContents(child);
+      const rects = Array.from(range.getClientRects()).filter(r => r.width > 1);
+      return rects.length > 0 && rects.every(r => visible(parent, r) && exposed(parent, r));
+    }
+
+    function copy(node: Element, depth: number): WebsiteElement | undefined {
+      if (depth > 32 || !(node instanceof HTMLElement) || node.matches(exclude)) return;
+      const rect = node.getBoundingClientRect();
+      const css = getComputedStyle(node);
+      if (css.display === "none" || css.position === "fixed" || css.opacity === "0") return;
+      if (css.display !== "contents" && (rect.bottom <= 0 || rect.top >= innerHeight ||
+          rect.right <= 0 || rect.left >= innerWidth)) return;
+      const result: WebsiteElement = { tag: node.localName, style: {}, children: [] };
+      if (node instanceof HTMLImageElement) {
+        result.image = websiteImage(node, rect);
+        if (result.image === undefined) return;
+        hasContent = true;
+      } else {
+        for (const child of node.childNodes) {
+          if (--remaining < 0) break;
+          if (child instanceof Element) {
+            const item = copy(child, depth + 1);
+            if (item) result.children.push(item);
+          } else if (child instanceof Text && child.length <= 16000) {
+            if (!child.data.trim()) {
+              if (result.children.length) result.children.push(" ");
+              continue;
+            }
+            if (!readableText(child, node, css)) continue;
+            result.children.push(child.data);
+            hasContent = true;
+          }
+        }
+        if (!result.children.length && node.localName !== "br") return;
+        if (node instanceof HTMLAnchorElement) {
+          const url = link(node);
+          const href = node.getAttribute("href")?.trim();
+          if (url && href && !href.startsWith("#") && exposed(node, rect)) {
+            result.href = publicUrl(url);
+          }
+        }
+      }
+      for (const property of [
+        "display", "box-sizing", "color", "background-color", "font-family", "font-size", "font-weight",
+        "font-style", "line-height", "letter-spacing", "text-align", "text-decoration-line", "text-transform",
+        "white-space", "direction", "margin", "padding", "border", "border-radius", "gap", "grid-template-columns",
+        "flex-direction", "flex-wrap", "align-items", "justify-content", "max-width", "object-fit",
+      ]) {
+        const value = css.getPropertyValue(property);
+        if (value && value.length <= 256) result.style[property] = value;
+      }
+      if (node instanceof HTMLImageElement) result.style.width = css.width;
+      return result;
+    }
+
+    try {
+      if (!outsideDialog(root) || root.closest(exclude)) return data;
+      const tree = copy(root, 0);
+      if (tree && hasContent) {
+        let background = "white";
+        for (let parent = root.parentElement; parent; parent = parent.parentElement) {
+          const color = getComputedStyle(parent).backgroundColor;
+          if (color !== "rgba(0, 0, 0, 0)") {
+            background = color;
+            break;
+          }
+        }
+        data.website = { root: tree, background };
+      }
+    } catch {
+      // Reader View still works if the site changes while we copy the layout.
+    }
+    return data;
   }
 
   function controlLabel(button: Element): string {
@@ -394,12 +513,12 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         else if (pin) cards.push({ pin, caption: text(anchor) });
       }
       if (!title || !cards.length) return unavailable();
-      return { kind: "board", title, source, cards };
+      return present({ kind: "board", title, source, cards }, fixture);
     }
     if (fixture.getAttribute("data-paper-window") === "pin") {
       if (!title) return unavailable();
       const publisherUrl = link(fixture.querySelector("a[data-publisher]"));
-      return {
+      return present({
         kind: "pin",
         source,
         title,
@@ -407,7 +526,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         caption: multilineText(fixture.querySelector("[data-caption]")) || undefined,
         publisher: publisherUrl?.href,
         publisherLabel: text(fixture.querySelector("a[data-publisher]")) || undefined,
-      };
+      }, fixture);
     }
   }
 
@@ -465,7 +584,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         return signInRequired("pinterest.com requires sign-in to show this pin. Paper Window doesn’t bypass sign-in.");
       }
 
-      return {
+      return present({
         kind: "pin",
         source: cleanSource,
         title: title || "Pinterest Pin",
@@ -473,7 +592,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         caption: caption || undefined,
         publisher,
         publisherLabel,
-      };
+      }, closeup);
     }
 
     // 5b. Public Pinterest Board (/<user>/<board>/)
@@ -540,7 +659,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         ? "Only preview images are available on this board. Open the original page and sign in to view individual pins."
         : undefined;
 
-      return { kind: "board", layout: "masonry", source: cleanSource, title, subtitle, notice, cards };
+      return present({ kind: "board", layout: "masonry", source: cleanSource, title, subtitle, notice, cards }, root);
     }
   }
 
@@ -580,14 +699,14 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         return signInRequired("instagram.com requires sign-in to show this post. Paper Window doesn’t bypass sign-in.");
       }
 
-      return {
+      return present({
         kind: "pin",
         kindLabel: "Post",
         source: cleanSource,
         title,
         image: availableImage,
         caption,
-      };
+      }, root);
     }
 
     const igProfileMatch = /^\/([a-z0-9._]+)\/?$/i.exec(location.pathname);
@@ -623,7 +742,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         return signInRequired("instagram.com requires sign-in to show posts on this profile. Paper Window doesn’t bypass sign-in.");
       }
 
-      return {
+      return present({
         kind: "board",
         kindLabel: "Profile",
         layout: "uniform",
@@ -631,7 +750,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         title,
         subtitle,
         cards,
-      };
+      }, root);
     }
   }
 
@@ -651,24 +770,24 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     const postImg = redditPost.querySelector('[slot="post-media-container"] img, img#post-image');
     const copiedImg = !paras.length && postImg ? await copyImage(postImg, false, true) : undefined;
     if (copiedImg) {
-      return {
+      return present({
         kind: "pin",
         kindLabel: sub || "Reddit post",
         source: cleanSource,
         title,
         image: copiedImg,
         caption: byline,
-      };
+      }, redditPost);
     }
     if (!paras.length) return unavailable();
-    return {
+    return present({
       kind,
       kindLabel: kind === "preview" ? "Preview" : "Post",
       source: cleanSource,
       title,
       byline,
       paragraphs: paras,
-    };
+    }, redditPost);
   }
 
   // 8. Public TikTok profile & video caption extraction.
@@ -682,20 +801,20 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     }
     if (!captionText) return unavailable();
     const creator = Array.from(document.querySelectorAll(`a[href="/${ttVideo[1]}"]`)).map((node) => text(node)).find(Boolean);
-    return { kind: "article", kindLabel: "Video", source: cleanSource, title: creator || ttVideo[1], paragraphs: [captionText] };
+    return present({ kind: "article", kindLabel: "Video", source: cleanSource, title: creator || ttVideo[1], paragraphs: [captionText] }, document.querySelector("main") ?? document.body);
   }
   if ((isTikTok || document.querySelector('[data-e2e="user-title"]')) && /^\/@[a-z0-9._-]+\/?$/i.test(location.pathname)) {
     const title = text(document.querySelector('[data-e2e="user-title"]'));
     if (title) {
       const sub = text(document.querySelector('[data-e2e="user-subtitle"]'));
       const bio = text(document.querySelector('[data-e2e="user-bio"]'));
-      return {
+      return present({
         kind: "article",
         source: cleanSource,
         title,
         byline: sub ? `@${sub.replace(/^@/, "")}` : undefined,
         paragraphs: bio ? [bio] : [],
-      };
+      }, document.querySelector("main") ?? document.body);
     }
   }
 
@@ -723,10 +842,10 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
           .find((img) => outsideDialog(img) && img.naturalWidth >= 180 && !/profile_images/i.test(img.currentSrc || img.src)) ?? null;
       const copiedImg = imgEl instanceof HTMLImageElement ? await copyImage(imgEl, false, true) : undefined;
       if (copiedImg) {
-        return { kind: "pin", kindLabel: "Post", source: cleanSource, title, image: copiedImg, caption };
+        return present({ kind: "pin", kindLabel: "Post", source: cleanSource, title, image: copiedImg, caption }, tweet);
       }
       if (caption) {
-        return { kind: "article", kindLabel: "Post", source: cleanSource, title, paragraphs: caption.split("\n\n").filter(Boolean) };
+        return present({ kind: "article", kindLabel: "Post", source: cleanSource, title, paragraphs: caption.split("\n\n").filter(Boolean) }, tweet);
       }
     }
     const profileMatch = /^\/([a-z0-9_]{1,20})\/?$/i.exec(location.pathname);
@@ -740,13 +859,13 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         .filter(Boolean);
       const paras = [bio, ...tweetTexts].filter(Boolean);
       if (paras.length) {
-        return {
+        return present({
           kind: "article",
           kindLabel: "Profile",
           source: cleanSource,
           title: displayName && displayName !== `@${handle}` ? `${displayName} (@${handle})` : `@${handle}`,
           paragraphs: paras,
-        };
+        }, document.querySelector("main") ?? document.body);
       }
     }
   }
@@ -759,13 +878,13 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     if (!title || !body.length) {
       return unavailable("No readable public content was found outside the signup prompt.");
     }
-    return {
+    return present({
       kind: "preview",
       source,
       title,
       summary: "Showing the public content visible outside the signup prompt. The original page was left unchanged.",
       paragraphs: body,
-    };
+    }, article);
   }
 
   // 10. Simple fallback for ordinary public articles (including free NYT & standard news articles) and labeled excerpts.
@@ -795,11 +914,11 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   const body = paragraphs(root, byline);
 
   if (!title || !body.length) return unavailable();
-  return {
+  return present({
     kind: preview ? "preview" : "article",
     source,
     title,
     byline: text(byline) || undefined,
     paragraphs: body,
-  };
+  }, preview ?? main ?? article);
 }

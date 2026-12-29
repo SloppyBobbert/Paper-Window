@@ -1,8 +1,8 @@
-import type { BoardCard, GuestView, ViewImage } from "./view";
+import type { BoardCard, GuestView, ViewImage, WebsiteElement } from "./view";
 import "./viewer.css";
 
 const view = document.querySelector<HTMLElement>("#view")!;
-const mastheadSource = document.querySelector<HTMLElement>("#masthead-source");
+const mastheadSource = document.querySelector<HTMLAnchorElement>("#masthead-source")!;
 
 function add<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -75,6 +75,35 @@ function canEnlarge(image: ViewImage): boolean {
   return w >= 360 || Math.max(w, h) >= 600;
 }
 
+function openImage(image: ViewImage, title: string, trigger: HTMLButtonElement) {
+  const dialog = add("dialog", "", document.body);
+  dialog.className = "lightbox";
+  dialog.tabIndex = -1;
+  const bar = add("header", "", dialog);
+  const dialogTitle = add("h2", title, bar);
+  dialogTitle.id = "zoom-title";
+  dialog.setAttribute("aria-labelledby", dialogTitle.id);
+  const controls = add("div", "", bar);
+  controls.className = "lightbox-controls";
+  const close = add("button", "×", controls);
+  close.type = "button";
+  close.className = "action action-compact action-icon";
+  close.setAttribute("aria-label", "Close");
+  close.addEventListener("click", () => dialog.close());
+  const frame = add("div", "", dialog);
+  frame.className = "lightbox-stage";
+  picture(image, frame);
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    trigger.focus();
+  });
+  dialog.showModal();
+  dialog.focus();
+}
+
 function statusIcon(kind: "signin" | "unavailable", parent: HTMLElement) {
   const svgNS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNS, "svg");
@@ -102,7 +131,8 @@ function render(data: GuestView) {
   view.dataset.kind = data.kind;
   const source = webUrl(data.source);
   const host = source ? source.hostname.replace(/^www\./, "") : "";
-  if (mastheadSource) mastheadSource.textContent = host;
+  mastheadSource.textContent = host;
+  if (source) mastheadSource.href = source.href;
 
   if (data.kind === "unavailable") {
     const reason = data.reason ?? "unavailable";
@@ -130,40 +160,16 @@ function render(data: GuestView) {
     const layout = add("article", "");
     layout.className = "pin-layout";
 
-    if (data.image && /^data:image\/(webp|png);base64,/.test(data.image.src)) {
+    const image = data.image;
+    if (image && /^data:image\/(webp|png);base64,/.test(image.src)) {
       const media = add("figure", "", layout);
       media.className = "pin-media";
       const zoomButton = add("button", "", media);
       zoomButton.type = "button";
       zoomButton.className = "pin-image-button";
-      zoomButton.setAttribute("aria-label", `Enlarge ${data.image.alt || data.title}`);
-      picture(data.image, zoomButton);
-
-      const dialog = add("dialog", "", layout);
-      dialog.className = "lightbox";
-      dialog.tabIndex = -1;
-      const bar = add("header", "", dialog);
-      const dialogTitle = add("h2", data.title, bar);
-      dialogTitle.id = "pin-lightbox-title";
-      dialog.setAttribute("aria-labelledby", dialogTitle.id);
-      const controls = add("div", "", bar);
-      controls.className = "lightbox-controls";
-      const close = add("button", "×", controls);
-      close.type = "button";
-      close.className = "action action-compact action-icon";
-      close.setAttribute("aria-label", "Close");
-      close.addEventListener("click", () => dialog.close());
-      const frame = add("div", "", dialog);
-      frame.className = "lightbox-stage";
-      picture(data.image, frame);
-      dialog.addEventListener("click", (event) => {
-        if (event.target === dialog) dialog.close();
-      });
-      dialog.addEventListener("close", () => zoomButton.focus());
-      zoomButton.addEventListener("click", () => {
-        dialog.showModal();
-        dialog.focus();
-      });
+      zoomButton.setAttribute("aria-label", `Enlarge ${image.alt || data.title}`);
+      picture(image, zoomButton);
+      zoomButton.addEventListener("click", () => openImage(image, data.title, zoomButton));
     }
 
     const details = add("div", "", layout);
@@ -374,6 +380,90 @@ function render(data: GuestView) {
   }
 }
 
+function renderWebsite(data: GuestView) {
+  if (data.kind === "unavailable" || !data.website) return;
+  const website = document.querySelector<HTMLElement>("#website")!;
+  const modes = document.querySelector<HTMLElement>("#modes")!;
+  const copyLabel = document.querySelector<HTMLElement>("#copy-label")!;
+  if (data.kind === "preview") copyLabel.textContent = " · Public preview";
+  const siteButton = document.querySelector<HTMLButtonElement>("#website-mode")!;
+  const readerButton = document.querySelector<HTMLButtonElement>("#reader-mode")!;
+  const images = data.kind === "board" ? data.cards.map(card => card.image) :
+    data.kind === "pin" ? [data.image] : [];
+  const shadow = website.attachShadow({ mode: "open" });
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`
+    :host { overflow-wrap: anywhere; }
+    .media { position: relative; display: inline-block; max-width: 100%; vertical-align: top; }
+    img { max-width: 100% !important; height: auto; }
+    button {
+      position: absolute; inset: 6px 6px auto auto; width: 36px; height: 36px;
+      border-radius: 50%; border: 1px solid #aaa; background: white; color: #171717;
+      cursor: zoom-in; font: 21px/1 system-ui;
+    }
+    :focus-visible { outline: 3px solid #176bc1; outline-offset: 2px; }
+  `);
+  shadow.adoptedStyleSheets = [sheet];
+
+  // Never parse page markup, CSS rules, or attributes in the extension document.
+  const safeTags = /^(main|article|section|div|span|header|footer|nav|h[1-6]|p|b|strong|em|i|small|ul|ol|li|br|pre|code|blockquote|figure|figcaption|time|table|thead|tbody|tr|th|td)$/;
+  const safeStyle = /^(display|box-sizing|color|background-color|font-(family|size|weight|style)|line-height|letter-spacing|text-(align|decoration-line|transform)|white-space|direction|margin|padding|border|border-radius|gap|grid-template-columns|flex-direction|flex-wrap|align-items|justify-content|max-width|object-fit|width)$/;
+  const photos = new Map<HTMLImageElement, ViewImage>();
+
+  function build(node: WebsiteElement, parent: HTMLElement) {
+    const href = node.tag === "a" ? webUrl(node.href) : undefined;
+    const image = typeof node.image === "number" ? images[node.image] : node.image;
+    let element: HTMLElement;
+    if (node.tag === "img" && image) {
+      const img = picture(image, parent);
+      if (!img) return;
+      photos.set(img, image);
+      element = img;
+    } else if (href) {
+      element = outbound("", href, parent);
+    } else {
+      element = document.createElement(safeTags.test(node.tag) ? node.tag : "span");
+      parent.append(element);
+    }
+    for (const [key, value] of Object.entries(node.style)) {
+      if (safeStyle.test(key)) element.style.setProperty(key, value);
+    }
+    for (const child of node.children) {
+      if (typeof child === "string") element.append(child);
+      else build(child, element);
+    }
+  }
+
+  const page = document.createElement("div");
+  build(data.website.root, page);
+  for (const [img, image] of photos) {
+    const target = img.closest("a") ?? img;
+    const frame = document.createElement("span");
+    frame.className = "media";
+    target.replaceWith(frame);
+    frame.append(target);
+    const zoom = add("button", "⤢", frame);
+    zoom.type = "button";
+    zoom.setAttribute("aria-label", `Enlarge ${image.alt || "image"}`);
+    zoom.addEventListener("click", () => openImage(image, image.alt || data.title, zoom));
+  }
+  shadow.append(page);
+  website.style.backgroundColor = data.website.background;
+
+  function selectWebsite(active: boolean) {
+    view.hidden = active;
+    website.hidden = !active;
+    copyLabel.hidden = !active;
+    siteButton.setAttribute("aria-pressed", String(active));
+    readerButton.setAttribute("aria-pressed", String(!active));
+    window.scrollTo(0, 0);
+  }
+  siteButton.addEventListener("click", () => selectWebsite(true));
+  readerButton.addEventListener("click", () => selectWebsite(false));
+  modes.hidden = false;
+  selectWebsite(true);
+}
+
 async function start() {
   const empty: GuestView = {
     kind: "unavailable",
@@ -386,7 +476,14 @@ async function start() {
     const record = await browser.storage.session.get(key);
     await browser.storage.session.remove(key);
     history.replaceState(null, "", location.pathname);
-    render((record[key] as GuestView | undefined) ?? empty);
+    const data = (record[key] as GuestView | undefined) ?? empty;
+    render(data);
+    try {
+      renderWebsite(data);
+    } catch {
+      // Keep the working Reader View if the static layout cannot be displayed.
+      view.hidden = false;
+    }
   } catch {
     render(empty);
   } finally {

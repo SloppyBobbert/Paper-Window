@@ -17,9 +17,17 @@
           </svg>
           <span>Paper Window</span>
         </span>
-        <span id="masthead-source" class="masthead-source"></span>
+        <div class="masthead-source">
+          <a id="masthead-source" target="_blank" rel="noopener noreferrer" title="Open original page"></a>
+          <span id="copy-label" hidden> · Visible area only</span>
+        </div>
+        <div id="modes" role="group" aria-label="View mode" hidden>
+          <button id="website-mode" type="button" aria-pressed="true">Website View</button>
+          <button id="reader-mode" type="button" aria-pressed="false">Reader View</button>
+        </div>
       </div>
     </header>
+    <main id="website" aria-label="Static copy of the visible area" hidden></main>
     <main id="view" class="sheet" aria-busy="true">
       <p class="loading" role="status">Opening Guest View…</p>
     </main>

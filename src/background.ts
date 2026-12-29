@@ -25,7 +25,14 @@ browser.action.onClicked.addListener(async (tab) => {
   const key = crypto.randomUUID();
   const viewer = new URL(browser.runtime.getURL("viewer.html"));
   try {
-    await browser.storage.session.set({ [key]: view });
+    try {
+      await browser.storage.session.set({ [key]: view });
+    } catch (error) {
+      if (!view.website) throw error;
+      // A large snapshot must not prevent Reader View from opening.
+      delete view.website;
+      await browser.storage.session.set({ [key]: view });
+    }
     viewer.hash = key;
     await browser.tabs.create({ url: viewer.href });
   } catch {
