@@ -312,6 +312,19 @@ def check_main_sites_regressions(driver, base):
         "Making the seemingly impossible, possible."]
     driver.back_to_source(source)
 
+    # An empty caption container must not hide a readable caption.
+    video_url = base + "/@nasa/video/1234/"
+    driver.request("/url", {"url": video_url + "?share_token=private#section"})
+    original = driver.run("return document.body.innerHTML")
+    source = driver.view()
+    assert driver.run("return document.querySelector('.kind-tag')?.textContent") == "Video"
+    assert driver.run("return document.querySelector('h1').textContent") == "NASA"
+    assert driver.run("return [...document.querySelectorAll('article p')].map(p => p.textContent)") == [
+        "The crew tests cameras for the next orbit."]
+    assert driver.run("return document.querySelector('footer a').href") == video_url
+    driver.back_to_source(source)
+    assert driver.run("return document.body.innerHTML") == original
+
     # An optional dismissal can reveal a birthday check that must stay open.
     driver.request("/url", {"url": base + "/@nasa/?age"})
     previous = driver.request("/window/handles")
@@ -385,7 +398,7 @@ def check_main_sites_regressions(driver, base):
     assert driver.run("return document.querySelector('h1').textContent") == "Post by @NASA"
     assert "Hubble galaxy view." in driver.run("return document.body.innerText")
     driver.back_to_source(x_modern)
-    print("PASS: Reddit post, TikTok profile, X tweet, Instagram SVG-close dismissal, and NYT article/gateway", flush=True)
+    print("PASS: Reddit post, TikTok profile and caption, age check, X tweet, Instagram close, and NYT gateway", flush=True)
 
 
 def check_view_layout(driver, base):

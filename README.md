@@ -134,7 +134,7 @@ You can also override paths with `FIREFOX_BINARY=/path/to/firefox` and `GECKODRI
 
 Board-to-pin navigation passed with a local test page. In a separate signed-out Firefox 161 test, the [live Pinterest board](https://www.pinterest.com/food/easy-appetizers-and-snacks-for-holiday-hosting/) showed a full-page sign-in prompt with no exposed pin links or guest control. Paper Window showed **Sign-in required**. No live pin opened.
 
-The [NASA TikTok profile](https://www.tiktok.com/@nasa) showed its bio in Guest View in a signed-out Firefox 161 test. The profile did not expose a video link during the check, so no live video caption was verified.
+The [NASA TikTok profile](https://www.tiktok.com/@nasa) showed its bio in Guest View in a signed-out Firefox 161 test. Caption extraction is covered by a local test page. The live profile did not show a video link during the check, so no live video caption was verified.
 
 ## Privacy & Security
 

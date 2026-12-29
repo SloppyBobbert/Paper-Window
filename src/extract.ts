@@ -674,9 +674,12 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   // 8. Public TikTok profile & video caption extraction.
   const ttVideo = /^\/(@[a-z0-9._-]+)\/video\/\d+\/?$/i.exec(location.pathname);
   if (ttVideo) {
-    const captionNode = Array.from(document.querySelectorAll('[data-e2e="video-desc"], [data-e2e="browse-video-desc"]'))
-      .find((node) => visible(node));
-    const captionText = text(captionNode ?? null);
+    let captionText = "";
+    for (const node of document.querySelectorAll('[data-e2e="video-desc"], [data-e2e="browse-video-desc"]')) {
+      if (!outsideDialog(node)) continue;
+      captionText = text(node);
+      if (captionText) break;
+    }
     if (!captionText) return unavailable();
     const creator = Array.from(document.querySelectorAll(`a[href="/${ttVideo[1]}"]`)).map((node) => text(node)).find(Boolean);
     return { kind: "article", kindLabel: "Video", source: cleanSource, title: creator || ttVideo[1], paragraphs: [captionText] };
