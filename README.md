@@ -124,13 +124,15 @@ You can also override paths with `FIREFOX_BINARY=/path/to/firefox` and `GECKODRI
 
 | Site | Behavior |
 | :--- | :--- |
-| Pinterest pins | Opens copied photo, caption, and outbound source link even under `fullPageSignupModal`. |
-| Pinterest boards | Renders visible thumbnails (up to 24), keyboard lightbox, and exposed `/pin/` links (or preview thumbnails + notice if server-withheld). |
+| Pinterest pins | Shows the public photo, caption, and publisher link when available. Stops at a full-page sign-in prompt with no guest control. |
+| Pinterest boards | Shows up to 24 public items. Open an exposed pin link even if Paper Window cannot copy the thumbnail. Enlarge images when available. |
 | Instagram | First click activates the Close button (`svg[aria-label="Close"]`); second click opens the post photo and caption or a uniform 4:5 profile grid. |
 | Reddit | Dismisses `<auth-flow-modal>` shadow-DOM prompts or extracts `<shreddit-post>` title, byline, and body text (or photo on image-only posts). |
 | TikTok | Dismisses optional guest/skip modals, extracts visible profile or caption text when readable, and stops at Sign-in required if TikTok advances to a birthday/age gate. Doesn't really work :(. China 1, Me 0|
 | X | Dismisses promotional reply/signup modals (`[data-testid="app-bar-close"]` / `[aria-label="Close"]`) and extracts visible `Post by @handle` text (plus CORS-readable images). |
 | News articles | Opens visible `<article>` / `<main>` paragraphs in a reading view (verified on NPR and NYT previews); `#gateway-content` and paywalls stop at Sign-in required. |
+
+Board-to-pin navigation passed with a local test page. In a separate signed-out Firefox 161 test, the [live Pinterest board](https://www.pinterest.com/food/easy-appetizers-and-snacks-for-holiday-hosting/) showed a full-page sign-in prompt with no exposed pin links or guest control. Paper Window showed **Sign-in required**. No live pin opened.
 
 ## Privacy & Security
 

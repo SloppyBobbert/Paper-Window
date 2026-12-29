@@ -16,8 +16,18 @@
   <h2>Sign up for more ideas</h2><button>Sign up</button>
 </div>
 <dialog id="required"><h2>Sign in to continue</h2><button>Log in</button></dialog>
+<div id="signup-wall" data-test-id="fullPageSignupModal" hidden style="position:fixed;inset:0;background:white">
+  <h2>Welcome to Pinterest</h2><p>Join for free</p><button>Sign up</button><button disabled>Not now</button>
+</div>
 <script>
   if (location.search === '?promotion') document.querySelector('#promotion').hidden = false;
   if (location.search === '?required') document.querySelector('#required').showModal();
+  if (location.search === '?wall') document.querySelector('#signup-wall').hidden = false;
+  if (location.search === '?link-only') {
+    document.querySelectorAll('main article')[1].remove();
+    const anchor = document.querySelector('a[data-pin]');
+    anchor.querySelector('img').style.objectFit = 'none';
+    anchor.append('Rosemary crackers recipe');
+  }
 </script>
 </html>

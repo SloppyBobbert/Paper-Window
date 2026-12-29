@@ -19,7 +19,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   const isX = /(?:^|\.)(?:x|twitter)\.com$/i.test(location.hostname);
 
   const paywallSelector = '[data-paywall], [id*="paywall" i], [class*="paywall" i], [data-subscription-gate], #gateway-content';
-  const dialogSelector = 'dialog[open], [role="dialog"], [aria-modal="true"], #gateway-content, auth-flow-modal, #login-modal';
+  const dialogSelector = 'dialog[open], [role="dialog"], [aria-modal="true"], [data-test-id="fullPageSignupModal"], #gateway-content, auth-flow-modal, #login-modal';
   const scrollLocked = [document.documentElement, document.body]
     .some((node) => /hidden|clip/.test(getComputedStyle(node).overflowY));
 
@@ -330,8 +330,6 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       return true;
     });
 
-  let pinterestModalActive = false;
-
   if (prompts.length) {
     if (!prompts.every(isPromotionalPrompt)) {
       return signInRequired();
@@ -343,7 +341,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         ...Array.from(prompt.shadowRoot?.querySelectorAll('button, [role="button"], [data-e2e="modal-close-inner-button"], [data-testid="app-bar-close"]') ?? []),
       ])
       .find((button) => {
-        if (!onScreen(button)) return false;
+        if (button.matches(':disabled, [aria-disabled="true"]') || !onScreen(button)) return false;
         if (button instanceof HTMLButtonElement && button.form && button.type === "submit" && button.form.method !== "dialog") {
           return false;
         }
@@ -361,31 +359,18 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       prompts.some((node) => node.getAttribute("aria-modal") === "true" ||
         (node.getBoundingClientRect().width >= innerWidth * 0.6 && node.getBoundingClientRect().height >= innerHeight * 0.5));
 
-    if (hasModal) {
-      if (isPinterest) {
-        pinterestModalActive = true;
-      } else {
-        return signInRequired();
-      }
-    } else {
-      previewOnly = true;
-      promptRegions = prompts;
-    }
+    if (hasModal) return signInRequired();
+    previewOnly = true;
+    promptRegions = prompts;
   }
 
   // 3. Large fixed overlays not marked as dialogs.
-  if (!pinterestModalActive) {
-    for (const fraction of [0.25, 0.5, 0.75]) {
-      for (let node = document.elementFromPoint(innerWidth * fraction, innerHeight * 0.5); node; node = node.parentElement) {
-        const bounds = node.getBoundingClientRect();
-        if (getComputedStyle(node).position === "fixed" &&
-            bounds.width >= innerWidth * 0.5 && bounds.height >= innerHeight * 0.35) {
-          if (isPinterest && isPromotionalPrompt(node)) {
-            pinterestModalActive = true;
-            break;
-          }
-          return signInRequired();
-        }
+  for (const fraction of [0.25, 0.5, 0.75]) {
+    for (let node = document.elementFromPoint(innerWidth * fraction, innerHeight * 0.5); node; node = node.parentElement) {
+      const bounds = node.getBoundingClientRect();
+      if (getComputedStyle(node).position === "fixed" &&
+          bounds.width >= innerWidth * 0.5 && bounds.height >= innerHeight * 0.35) {
+        return signInRequired();
       }
     }
   }
@@ -400,12 +385,13 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       const cards: BoardCard[] = [];
       for (const card of cardEls) {
         const thumbnail = await copyImage(card.querySelector("img"));
-        if (!thumbnail) continue;
-        const href = link(card.querySelector("a[data-pin]"));
+        const anchor = card.querySelector("a[data-pin]");
+        const href = link(anchor);
         const slug = href?.pathname.slice(pinRoute.length) ?? "";
         const pin = href?.origin === location.origin && href.pathname.startsWith(pinRoute) &&
           /^[a-z0-9-]+\/$/.test(slug) && !href.search && !href.hash ? href.href : undefined;
-        cards.push({ image: thumbnail, pin });
+        if (thumbnail) cards.push({ image: thumbnail, pin });
+        else if (pin) cards.push({ pin, caption: text(anchor) });
       }
       if (!title || !cards.length) return unavailable();
       return { kind: "board", title, source, cards };
@@ -427,8 +413,6 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
 
   // 5. Public Pinterest pin & board extraction (strictly from already-rendered DOM).
   if (isPinterest) {
-    const ignoreOverlay = pinterestModalActive;
-
     // 5a. Public Pinterest Pin (/pin/<id>/)
     if (/^\/pin\/\d+\/?$/i.test(location.pathname)) {
       const closeup = document.querySelector('[data-test-id="CloseupMainPin"]') ??
@@ -438,19 +422,19 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
 
       const headingEl = closeup?.querySelector('[data-test-id="pinTitle"] h1, [data-test-id="pinTitle"], h1') ??
         Array.from(document.querySelectorAll("h1")).find(outsideDialog) ?? null;
-      const title = headingEl && outsideDialog(headingEl) ? text(headingEl, ignoreOverlay) : "";
+      const title = headingEl && outsideDialog(headingEl) ? text(headingEl) : "";
 
       const imgEl = closeup?.querySelector('[data-test-id="pin-closeup-image"] img') ??
         Array.from((closeup ?? document.body).querySelectorAll("img"))
           .find((img) => outsideDialog(img) && img.naturalWidth >= 180 &&
             !img.closest('[data-test-id="gated-pin-image"], [data-test-id="gestalt-avatar-svg"], [data-test-id="pin-metadata-drawer-original-board-section"]'));
-      const availableImage = imgEl && outsideDialog(imgEl) ? await copyImage(imgEl, ignoreOverlay) : undefined;
+      const availableImage = imgEl && outsideDialog(imgEl) ? await copyImage(imgEl) : undefined;
 
       const descEl = closeup?.querySelector('[data-test-id="main-pin-description-text"]') ??
         closeup?.querySelector('[data-test-id="CloseupDescriptionContainer"]');
-      let caption = descEl && outsideDialog(descEl) ? multilineText(descEl, ignoreOverlay) : "";
+      let caption = descEl && outsideDialog(descEl) ? multilineText(descEl) : "";
       if (!caption && closeup) {
-        caption = paragraphs(closeup, null, ignoreOverlay).join("\n\n");
+        caption = paragraphs(closeup).join("\n\n");
       }
       if (caption === title) caption = "";
 
@@ -461,7 +445,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       let publisher: string | undefined;
       let publisherLabel: string | undefined;
       const externalLinks = linkCandidates
-        .map((node) => ({ node, url: link(node, ignoreOverlay), label: text(node, ignoreOverlay) }))
+        .map((node) => ({ node, url: link(node), label: text(node) }))
         .filter((item): item is { node: Element; url: URL; label: string } =>
           !!item.url && !/(?:^|\.)pinterest\.com$/i.test(item.url.hostname));
 
@@ -497,8 +481,8 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       const root = document.querySelector('[data-layout-shift-boundary-id="BoardPageContainer"]') ??
         document.querySelector("main") ?? document.body;
 
-      const headingEl = Array.from(root.querySelectorAll("h1")).find((h) => outsideDialog(h) && visible(h, h.getBoundingClientRect(), ignoreOverlay)) ?? null;
-      const title = text(headingEl, ignoreOverlay);
+      const headingEl = Array.from(root.querySelectorAll("h1")).find((h) => outsideDialog(h) && visible(h)) ?? null;
+      const title = text(headingEl);
       if (!title) {
         return signInRequired("pinterest.com requires sign-in to show this board. Paper Window doesn’t bypass sign-in.");
       }
@@ -508,31 +492,30 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
           if (!outsideDialog(el) || el.contains(headingEl) || el.children.length > 0) return false;
           const r = el.getBoundingClientRect();
           const hr = headingEl!.getBoundingClientRect();
-          const t = text(el, ignoreOverlay);
+          const t = text(el);
           return r.top >= hr.bottom - 4 && r.top <= hr.bottom + 140 && t.length >= 25 && t.length <= 240 && !/featured board|pins/i.test(t);
         }) ?? null;
-      const subtitle = subtitleEl ? text(subtitleEl, ignoreOverlay) : undefined;
+      const subtitle = subtitleEl ? text(subtitleEl) : undefined;
 
-      const seenImages = new Set<string>();
+      const seenPins = new Set<string>();
       const cards: BoardCard[] = [];
 
       const pinAnchors = Array.from(root.querySelectorAll('a[href*="/pin/"]')).filter((a) => outsideDialog(a));
       for (const anchor of pinAnchors) {
-        const pinUrl = link(anchor, ignoreOverlay);
+        const pinUrl = link(anchor);
         if (!pinUrl || !/(?:^|\.)pinterest\.com$/i.test(pinUrl.hostname) || !/^\/pin\/\d+\/?$/.test(pinUrl.pathname)) continue;
-        const imgEl = anchor.querySelector("img");
-        if (!imgEl || !outsideDialog(imgEl)) continue;
-        const srcKey = imgEl.currentSrc || imgEl.src;
-        if (!srcKey || seenImages.has(srcKey)) continue;
-        const thumbnail = await copyImage(imgEl, ignoreOverlay);
-        if (!thumbnail) continue;
-        seenImages.add(srcKey);
-        cards.push({ image: thumbnail, pin: pinUrl.origin + pinUrl.pathname.replace(/\/?$/, "/") });
+        const pin = pinUrl.origin + pinUrl.pathname.replace(/\/?$/, "/");
+        if (seenPins.has(pin)) continue;
+        seenPins.add(pin);
+        const img = anchor.querySelector("img");
+        const thumbnail = img && outsideDialog(img) ? await copyImage(img) : undefined;
+        cards.push(thumbnail ? { image: thumbnail, pin } : { pin, caption: text(anchor) });
         if (cards.length >= 24) break;
       }
 
       let linksWithheld = false;
       if (!cards.length) {
+        const seenImages = new Set<string>();
         const gatedImgs = Array.from(root.querySelectorAll('[data-test-id="gated-pin-image"] img, [data-test-id="pin"] img'))
           .filter((img): img is HTMLImageElement =>
             img instanceof HTMLImageElement && outsideDialog(img) && img.naturalWidth >= 120 && img.alt !== "Board Header Image");
@@ -540,7 +523,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
         for (const imgEl of gatedImgs) {
           const srcKey = imgEl.currentSrc || imgEl.src;
           if (!srcKey || seenImages.has(srcKey)) continue;
-          const thumbnail = await copyImage(imgEl, ignoreOverlay);
+          const thumbnail = await copyImage(imgEl);
           if (!thumbnail) continue;
           seenImages.add(srcKey);
           cards.push({ image: thumbnail });

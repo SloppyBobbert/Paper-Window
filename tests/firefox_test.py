@@ -186,16 +186,34 @@ def check_board_and_pin_flow(driver, base):
     driver.press("dialog", "\ue00c")  # Escape
     driver.back_to_source(single_board)
 
-    # Required sign-in modal refuses extraction cleanly with a Sign-in required state.
-    driver.request("/url", {"url": base + "/board.html?required"})
+    # A visible pin link still works when the thumbnail cannot be copied.
+    driver.request("/url", {"url": base + "/board.html?link-only"})
     source = driver.view()
-    assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
-    assert driver.run("return document.querySelector('#view').dataset.reason") == "signin"
-    assert driver.run("return document.querySelector('h1').textContent") == "Sign-in required"
-    assert not driver.run("return !!document.querySelector('.cards')")
+    assert driver.run("return document.querySelector('#view').dataset.kind") == "board"
+    assert driver.run("return document.querySelector('.cards p').textContent") == "Rosemary crackers recipe"
+    assert not driver.run("return !!document.querySelector('.cards img, .cards button, dialog')")
+    link_view = driver.request("/window")
+    previous = driver.request("/window/handles")
+    driver.click(".cards a")
+    driver.new_window(previous)
+    until(lambda: driver.run("return location.href") == base + "/pin/rosemary/")
+    driver.back_to_source(link_view)
     driver.back_to_source(source)
-    assert driver.run("return document.querySelector('#required').matches(':modal')")
-    print("PASS: board-to-pin flow with promotional prompt, keyboard lightbox, source link, and sign-in refusal", flush=True)
+
+    # Neither a native sign-in modal nor a site-specific full-page wall exposes the board.
+    for query in ("required", "wall"):
+        driver.request("/url", {"url": base + "/board.html?" + query})
+        original = driver.run("return document.body.innerHTML")
+        source = driver.view()
+        assert driver.run("return document.querySelector('#view').dataset.kind") == "unavailable"
+        assert driver.run("return document.querySelector('#view').dataset.reason") == "signin"
+        assert driver.run("return document.querySelector('h1').textContent") == "Sign-in required"
+        assert not driver.run("return !!document.querySelector('.cards')")
+        driver.back_to_source(source)
+        assert driver.run("return document.body.innerHTML") == original
+        selector = "#required:modal" if query == "required" else "#signup-wall:not([hidden])"
+        assert driver.run(f"return !!document.querySelector('{selector}')")
+    print("PASS: board-to-pin links with and without thumbnails, keyboard lightbox, and sign-in refusal", flush=True)
 
 
 def check_article_and_session_expiry(driver, base):

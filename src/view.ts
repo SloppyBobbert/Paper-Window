@@ -5,12 +5,10 @@ export type ViewImage = {
   height?: number;
 };
 
-export type BoardCard = {
-  image: ViewImage;
-  pin?: string;
-  linkLabel?: string;
-  caption?: string;
-};
+export type BoardCard = { linkLabel?: string; caption?: string } & (
+  | { image: ViewImage; pin?: string }
+  | { image?: undefined; pin: string }
+);
 
 export type GuestView =
   | {

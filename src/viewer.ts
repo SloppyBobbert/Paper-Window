@@ -218,7 +218,7 @@ function render(data: GuestView) {
       if (data.layout) list.dataset.layout = data.layout;
 
       const enlargeableIndices = data.cards
-        .map((card, i) => (canEnlarge(card.image) ? i : -1))
+        .map((card, i) => (card.image && canEnlarge(card.image) ? i : -1))
         .filter((i) => i >= 0);
 
       let dialog: HTMLDialogElement | null = null;
@@ -267,6 +267,7 @@ function render(data: GuestView) {
           const total = enlargeableIndices.length;
           activeLightboxIdx = (lightboxIdx + total) % total;
           const card: BoardCard = data.cards[enlargeableIndices[activeLightboxIdx]];
+          if (!card.image) return;
           const label = meaningfulAlt(card.image.alt) || `${activeLightboxIdx + 1} / ${total}`;
           dialogTitle.textContent = label;
           liveStatus.textContent = `Showing ${label}`;
@@ -303,25 +304,26 @@ function render(data: GuestView) {
       data.cards.forEach((card, index) => {
         const item = add("li", "", list);
         item.className = "card";
-        const label = meaningfulAlt(card.image.alt);
+        const { image } = card;
+        const label = meaningfulAlt(image?.alt ?? "") || card.caption;
         const lightboxIdx = enlargeableIndices.indexOf(index);
 
-        if (lightboxIdx >= 0 && dialog && showCard) {
+        if (image && lightboxIdx >= 0 && dialog && showCard) {
           const button = add("button", "", item);
           button.type = "button";
           button.className = "image-button image-button-zoom";
           button.setAttribute("aria-label", `Enlarge ${label || `image ${index + 1}`}`);
-          picture(card.image, button);
+          picture(image, button);
           button.addEventListener("click", () => {
             showCard!(lightboxIdx);
             dialog!.showModal();
             dialog!.focus();
           });
           cardButtons[lightboxIdx] = button;
-        } else {
+        } else if (image) {
           const frame = add("div", "", item);
           frame.className = "image-frame";
-          picture(card.image, frame);
+          picture(image, frame);
         }
 
         const pin = webUrl(card.pin);
