@@ -312,6 +312,20 @@ def check_main_sites_regressions(driver, base):
         "Making the seemingly impossible, possible."]
     driver.back_to_source(source)
 
+    # An optional dismissal can reveal a birthday check that must stay open.
+    driver.request("/url", {"url": base + "/@nasa/?age"})
+    previous = driver.request("/window/handles")
+    driver.click_action()
+    until(lambda: driver.run("return !document.querySelector('#login-modal').hidden"))
+    assert driver.request("/window/handles") == previous
+    original = driver.run("return document.body.innerHTML")
+    source = driver.view()
+    assert driver.run("return document.querySelector('#view').dataset.reason") == "signin"
+    assert "Making the seemingly impossible" not in driver.run("return document.body.innerText")
+    driver.back_to_source(source)
+    assert driver.run("return document.body.innerHTML") == original
+    assert driver.run("return !document.querySelector('#login-modal').hidden")
+
     # NYT-style free article vs #gateway-content subscription wall.
     driver.request("/url", {"url": base + "/news-gateway.html"})
     source = driver.view()

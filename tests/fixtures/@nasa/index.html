@@ -13,7 +13,20 @@
   <button type="button" onclick="this.closest('[role=dialog]').hidden=true"><svg aria-label="Close" width="16" height="16"><title>Close</title></svg></button>
   <button type="button">Sign up</button>
 </div>
+<div id="login-modal" role="dialog" aria-modal="true" hidden style="position:fixed;inset:20%;background:white;padding:16px">
+  <h2>When’s your birthday?</h2>
+  <p>Enter your date of birth to continue.</p>
+  <p>Sign up for TikTok.</p>
+  <button type="button" onclick="this.closest('[role=dialog]').hidden=true">Close</button>
+</div>
 <script>
-  if (location.search === '?prompt') document.querySelector('#ig-style-modal').hidden = false;
+  const ageFlow = location.search === '?age';
+  const promotion = document.querySelector('#ig-style-modal');
+  if (location.search === '?prompt' || ageFlow) promotion.hidden = false;
+  if (ageFlow) {
+    promotion.querySelector('button').addEventListener('click', () => {
+      document.querySelector('#login-modal').hidden = false;
+    });
+  }
 </script>
 </html>

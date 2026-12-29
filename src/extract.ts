@@ -23,7 +23,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
   const scrollLocked = [document.documentElement, document.body]
     .some((node) => /hidden|clip/.test(getComputedStyle(node).overflowY));
 
-  const hardRestriction = /\b(?:subscribe|sign in|log in|register|sign up)\s+to\s+(?:continue(?:\s+reading)?|read\s+(?:the|this)\s+(?:full\s+)?(?:article|story))|\b(?:paywall|subscription\s+required|members\s+only|confirm your age)\b/i;
+  const hardRestriction = /\b(?:subscribe|sign in|log in|register|sign up)\s+to\s+(?:continue(?:\s+reading)?|read\s+(?:the|this)\s+(?:full\s+)?(?:article|story))|\b(?:paywall|subscription\s+required|members\s+only|(?:confirm|verify) your age|when(?: is|['’]s) your birthday|enter your (?:birthday|date of birth))\b/i;
   const promoSignal = /\b(?:newsletter|sign up|signup|create (?:an? )?account|join for free|discover more ideas|get the best experience|welcome to pinterest|log in to see more|not on pinterest yet|never miss a post|stay in the loop|see photos, videos and more|continue as guest|continue with phone|user agreement|join x today|don['’]t miss what['’]s happening|once you join x|reply to join the conversation|join the conversation|log in to tiktok)\b/i;
   const guestControlPattern = /^(?:not now|skip|continue as (?:a )?guest|no thanks|maybe later|close(?:\s+[\w\s]{0,24})?|dismiss(?:\s+[\w\s]{0,24})?)$/i;
 
