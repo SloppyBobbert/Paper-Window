@@ -130,6 +130,47 @@ def check_website_view(driver, base):
     print('PASS: Website View layout, filtered HTML, zoom, public links, and Reader View switch', flush=True)
 
 
+def check_website_layout(driver, base):
+    original = driver.request('/window/rect')
+    measure = """
+      const host = document.querySelector('#website');
+      const root = host ? host.shadowRoot : document;
+      const top = host?.getBoundingClientRect().top ?? 0;
+      const nodes = [...root.querySelectorAll('h1, section, article, img, p, strong')];
+      const afterForm = [...root.querySelectorAll('a, span')].find(el => el.textContent === 'Bad link');
+      if (afterForm) nodes.push(afterForm);
+      return nodes.map(node => {
+        const r = node.getBoundingClientRect();
+        return [r.left, r.top - top, r.width, r.height].map(Math.round);
+      });
+    """
+    try:
+        for width in (1280, 390):
+            driver.request('/window/rect', {'width': width, 'height': 840})
+            for page in ('website.html', 'layout.html'):
+                driver.request('/url', {'url': base + '/' + page})
+                expected = driver.run(measure)
+                source = driver.view(website=True)
+                actual = driver.run(measure)
+                assert actual == expected, (page, width, expected, actual)
+                driver.back_to_source(source)
+
+        # Enlarge only the visible 360 x 300 region of the 480 x 300 image.
+        driver.run("document.querySelector('img').style.cssText = 'width:120px;height:100px;object-fit:cover'")
+        source = driver.view(website=True)
+        site = "const site = document.querySelector('#website').shadowRoot; "
+        image = "site.querySelector('article:first-child img')"
+        assert until(lambda: driver.run(site + f'return {image}?.naturalWidth')) == 360
+        assert driver.run(site + f'return {image}.naturalHeight') == 300
+        zoom = next(iter(driver.run(site + "return site.querySelector('button')").values()))
+        driver.request(f'/element/{zoom}/click', {})
+        assert until(lambda: driver.run("return document.querySelector('dialog:modal img').naturalWidth")) == 360
+        driver.back_to_source(source)
+    finally:
+        driver.request('/window/rect', original)
+    print('PASS: Website View matches desktop and narrow source geometry', flush=True)
+
+
 def check_guest_control_and_preview(driver, base):
     # 1. Promotional signup modal with explicit "Not now" control: dismiss in-place, no new tab.
     driver.request("/url", {"url": base + "/article.html?newsletter"})
@@ -520,6 +561,7 @@ def main():
             driver.request("/moz/addon/install", {"path": str(addon), "temporary": True})
             base = f"http://127.0.0.1:{server.server_port}"
             check_website_view(driver, base)
+            check_website_layout(driver, base)
             check_guest_control_and_preview(driver, base)
             check_board_and_pin_flow(driver, base)
             check_article_and_session_expiry(driver, base)

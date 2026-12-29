@@ -12,9 +12,11 @@
 
 Use Firefox to browse public pages without an account. Click Paper Window to use the site’s optional guest button or open a temporary copy.
 
-**Website View** opens by default when Paper Window can copy the visible area. It keeps the site's layout, colors, and available fonts. Follow public links or enlarge images. Select **Reader View** for the simplified layout. If the layout cannot be copied, Reader View opens instead.
+**Website View** opens by default when Paper Window can copy the visible area. It uses the positions, sizes, colors, and available fonts that Firefox reports. Follow public links or point to an image to show its zoom button. You can also use Tab to reach the button.
 
-The copy is static. Scripts, forms, video players, and remote fonts do not run in it. Scroll the original page and click Paper Window again to copy another area. Required sign-in and age checks stay in place.
+The copy keeps the original window size. To see a different area or layout, scroll or resize the original page and click Paper Window again. Select **Reader View** for text that adapts to the window. If the layout cannot be copied, Reader View opens instead.
+
+The copy is static. It omits scripts, forms, video players, and remote fonts. These limits can change the appearance. Required sign-in and age checks stay in place.
 
 https://github.com/user-attachments/assets/4144ad89-050f-46cc-9904-145c704e012c
 
@@ -40,7 +42,7 @@ flowchart TD
 2. **Gate classification & in-place dismissal (`src/extract.ts`)**: `dialogSelector` scans open `<dialog>`, `[role="dialog"]`, `[aria-modal="true"]`, `#gateway-content`, Reddit `<auth-flow-modal>` (including open shadow roots), and TikTok `#login-modal`, while ignoring tiny non-modal tooltips such as TikTok's mute/unmute badge.
    - If every active dialog matches a promotional prompt and exposes an on-screen `Close`, `Skip`, `Not now`, or guest button (`[data-e2e="modal-close-inner-button"]`, `[data-testid="app-bar-close"]`, `svg[aria-label="Close"]`), Paper Window clicks it and returns `{ kind: "continued" }` without opening a new tab.
    - If any overlay matches a paywall (`#gateway-content`, `[data-paywall]`, *"Subscribe to continue reading"*, *"Sign in to continue reading"*), age verification (such as TikTok's secondary birthday prompt), or login wall with no dismiss control, it refuses cleanly and renders **Sign-in required**.
-3. **Visible-DOM extraction & image copying (`src/extract.ts`)**: `visible()`, `exposed()`, `collectText()`, and `renderedBlock()` filter out `[hidden]`, `[aria-hidden="true"]`, `[inert]`, `clip` / `clip-path`, `mask-image`, blurred nodes, off-viewport boxes, overflow-clipped text ranges, and text occluded by active prompts, while keeping `<br>`, block breaks, and `<pre>` formatting. `copyImage()` converts rendered images to WebP (`0.9` quality, max `1200px`) on canvas and retries CORS-blocked elements once with `fetch(..., { mode: "cors", credentials: "omit", cache: "reload" })`.
+3. **Visible-DOM extraction & image copying (`src/extract.ts`)**: `visible()`, `exposed()`, `collectText()`, and `renderedBlock()` filter out `[hidden]`, `[aria-hidden="true"]`, `[inert]`, `clip` / `clip-path`, `mask-image`, blurred nodes, off-viewport boxes, overflow-clipped text ranges, and text occluded by active prompts, while keeping `<br>`, block breaks, and `<pre>` formatting. The extension stores small graphics as PNG when possible. It uses WebP for larger images and limits the longest side to 1,200 pixels. Reader View can retry a blocked image once with a CORS request that omits credentials. For `object-fit: cover`, Website View copies only the displayed crop when it can determine the bounds.
 4. **Isolated one-use Guest View (`viewer.html`, `src/viewer.ts`, `src/viewer.css`)**: `background.ts` stores the `GuestView` payload under `crypto.randomUUID()` in `browser.storage.session` and opens `viewer.html#<uuid>`. On load, `viewer.ts` reads the key, **immediately deletes it from `browser.storage.session`**, strips the URL hash, validates `http:` / `https:` links and `data:image/(webp|png);base64,` payloads, and creates text nodes instead of parsing site HTML. Website View rebuilds permitted elements in a shadow root with selected computed styles. It reuses copied images and does not request additional resources. Both views support keyboard image enlargement.
 
 ## Running Locally

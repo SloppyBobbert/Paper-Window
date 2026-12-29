@@ -220,20 +220,22 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
     return cleaned.href;
   }
 
-  function drawImageToDataUrl(img: HTMLImageElement, alt: string): ViewImage | undefined {
-    if (!img.naturalWidth || !img.naturalHeight) return;
+  function drawImageToDataUrl(img: HTMLImageElement, alt: string, crop = new DOMRect(0, 0, img.naturalWidth, img.naturalHeight)): ViewImage | undefined {
+    if (crop.width < 1 || crop.height < 1) return;
     const maxDim = 1200;
-    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-    const width = Math.max(1, Math.round(img.naturalWidth * scale));
-    const height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const scale = Math.min(1, maxDim / Math.max(crop.width, crop.height));
+    const width = Math.max(1, Math.round(crop.width * scale));
+    const height = Math.max(1, Math.round(crop.height * scale));
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext("2d");
     if (!context) return;
-    context.drawImage(img, 0, 0, width, height);
+    context.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
+    // Keep sharp edges on small graphics without filling session storage with large photos.
+    const png = width * height <= 250_000 ? canvas.toDataURL("image/png") : "";
     return {
-      src: canvas.toDataURL("image/webp", 0.9),
+      src: png && png.length <= 64_000 ? png : canvas.toDataURL("image/webp", 0.9),
       alt,
       width,
       height,
@@ -314,17 +316,34 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       form, input, select, textarea, button, [role="button"], [contenteditable], [role="textbox"],
       aside, [hidden], [inert], [aria-hidden="true"], ${paywallSelector}, ${dialogSelector}`;
 
-    function websiteImage(node: HTMLImageElement, rect: DOMRect): WebsiteElement["image"] {
+    function coverCrop(node: HTMLImageElement, css: CSSStyleDeclaration): DOMRect | undefined {
+      // Only copy fully displayed pixels. Do not guess at complex object positions or box insets.
+      const position = /^(\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%$/.exec(css.objectPosition);
+      if (!position || +position[1] > 100 || +position[2] > 100 ||
+          css.padding !== "0px" || css.borderWidth !== "0px") return;
+      const width = parseFloat(css.width);
+      const height = parseFloat(css.height);
+      if (!(width > 0 && height > 0 && node.naturalWidth && node.naturalHeight)) return;
+      const scale = Math.min(node.naturalWidth / width, node.naturalHeight / height);
+      const x = (node.naturalWidth - width * scale) * +position[1] / 100;
+      const y = (node.naturalHeight - height * scale) * +position[2] / 100;
+      return new DOMRect(Math.ceil(x), Math.ceil(y), Math.floor(x + width * scale) - Math.ceil(x),
+        Math.floor(y + height * scale) - Math.ceil(y));
+    }
+
+    function websiteImage(node: HTMLImageElement, rect: DOMRect, css: CSSStyleDeclaration): WebsiteElement["image"] {
       if (!visible(node, rect) || !exposed(node, rect) || rect.width < 20 || rect.height < 20 ||
-          ["cover", "none"].includes(getComputedStyle(node).objectFit)) return;
-      const cached = copiedImages.get(node);
+          css.objectFit === "none") return;
+      const crop = css.objectFit === "cover" ? coverCrop(node, css) : undefined;
+      if (css.objectFit === "cover" && !crop) return;
+      const cached = !crop && copiedImages.get(node);
       if (cached) {
         const index = images.indexOf(cached);
         if (index >= 0) return index;
       }
       if (imageBudget <= 0) return;
       try {
-        const image = drawImageToDataUrl(node, node.alt);
+        const image = drawImageToDataUrl(node, node.alt, crop);
         if (!image || image.src.length > imageBudget) return;
         imageBudget -= image.src.length;
         return image;
@@ -348,8 +367,12 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       if (css.display !== "contents" && (rect.bottom <= 0 || rect.top >= innerHeight ||
           rect.right <= 0 || rect.left >= innerWidth)) return;
       const result: WebsiteElement = { tag: node.localName, style: {}, children: [] };
+      if (css.display !== "contents" && rect.width && rect.height) {
+        const { left, top, width, height } = rect;
+        result.box = { left, top, width, height };
+      }
       if (node instanceof HTMLImageElement) {
-        result.image = websiteImage(node, rect);
+        result.image = websiteImage(node, rect, css);
         if (result.image === undefined) return;
         hasContent = true;
       } else {
@@ -380,13 +403,14 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
       for (const property of [
         "display", "box-sizing", "color", "background-color", "font-family", "font-size", "font-weight",
         "font-style", "line-height", "letter-spacing", "text-align", "text-decoration-line", "text-transform",
-        "white-space", "direction", "margin", "padding", "border", "border-radius", "gap", "grid-template-columns",
-        "flex-direction", "flex-wrap", "align-items", "justify-content", "max-width", "object-fit",
+        "white-space", "direction", "margin", "padding", "border-top", "border-right", "border-bottom", "border-left",
+        "border-radius", "box-shadow", "gap", "grid-template-columns", "flex-direction", "flex-wrap", "align-items",
+        "justify-content", "object-fit", "object-position", "vertical-align", "text-wrap-style", "word-spacing",
+        "overflow-wrap", "word-break", "text-shadow", "text-indent", "font-stretch", "font-kerning", "font-variant", "opacity",
       ]) {
         const value = css.getPropertyValue(property);
         if (value && value.length <= 256) result.style[property] = value;
       }
-      if (node instanceof HTMLImageElement) result.style.width = css.width;
       return result;
     }
 
@@ -402,7 +426,7 @@ export async function extract(): Promise<GuestView | { kind: "continued" }> {
             break;
           }
         }
-        data.website = { root: tree, background };
+        data.website = { root: tree, background, width: innerWidth, height: innerHeight };
       }
     } catch {
       // Reader View still works if the site changes while we copy the layout.

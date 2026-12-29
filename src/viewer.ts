@@ -393,13 +393,14 @@ function renderWebsite(data: GuestView) {
   const shadow = website.attachShadow({ mode: "open" });
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(`
-    :host { overflow-wrap: anywhere; }
-    .media { position: relative; display: inline-block; max-width: 100%; vertical-align: top; }
-    img { max-width: 100% !important; height: auto; }
+    .page { display: flow-root; position: relative; overflow: clip; }
     button {
-      position: absolute; inset: 6px 6px auto auto; width: 36px; height: 36px;
+      position: absolute; z-index: 1; width: 36px; height: 36px;
       border-radius: 50%; border: 1px solid #aaa; background: white; color: #171717;
       cursor: zoom-in; font: 21px/1 system-ui;
+    }
+    @media (hover: hover) {
+      button:not(:hover, :focus-visible, .over-image) { opacity: 0; }
     }
     :focus-visible { outline: 3px solid #176bc1; outline-offset: 2px; }
   `);
@@ -407,9 +408,13 @@ function renderWebsite(data: GuestView) {
 
   // Never parse page markup, CSS rules, or attributes in the extension document.
   const safeTags = /^(main|article|section|div|span|header|footer|nav|h[1-6]|p|b|strong|em|i|small|ul|ol|li|br|pre|code|blockquote|figure|figcaption|time|table|thead|tbody|tr|th|td)$/;
-  const safeStyle = /^(display|box-sizing|color|background-color|font-(family|size|weight|style)|line-height|letter-spacing|text-(align|decoration-line|transform)|white-space|direction|margin|padding|border|border-radius|gap|grid-template-columns|flex-direction|flex-wrap|align-items|justify-content|max-width|object-fit|width)$/;
-  const photos = new Map<HTMLImageElement, ViewImage>();
+  const safeStyle = /^(display|box-sizing|color|background-color|font-(family|size|weight|style|stretch|kerning|variant)|line-height|letter-spacing|text-(align|decoration-line|transform|wrap-style|shadow|indent)|white-space|direction|margin|padding|border-(top|right|bottom|left|radius)|box-shadow|gap|grid-template-columns|flex-direction|flex-wrap|align-items|justify-content|object-(fit|position)|vertical-align|word-spacing|overflow-wrap|word-break|opacity)$/;
+  const page = document.createElement("div");
+  page.className = "page";
+  page.style.width = `${data.website.width}px`;
+  page.style.height = `${data.website.height}px`;
 
+  const boxes = new Map<HTMLElement, NonNullable<WebsiteElement["box"]>>();
   function build(node: WebsiteElement, parent: HTMLElement) {
     const href = node.tag === "a" ? webUrl(node.href) : undefined;
     const image = typeof node.image === "number" ? images[node.image] : node.image;
@@ -417,7 +422,16 @@ function renderWebsite(data: GuestView) {
     if (node.tag === "img" && image) {
       const img = picture(image, parent);
       if (!img) return;
-      photos.set(img, image);
+      if (node.box) {
+        const zoom = add("button", "⤢", page);
+        zoom.type = "button";
+        zoom.style.left = `${node.box.left + Math.max(0, node.box.width - 42)}px`;
+        zoom.style.top = `${node.box.top + 6}px`;
+        zoom.setAttribute("aria-label", `Enlarge ${image.alt || "image"}`);
+        zoom.addEventListener("click", () => openImage(image, image.alt || "Image", zoom));
+        img.addEventListener("mouseenter", () => zoom.classList.add("over-image"));
+        img.addEventListener("mouseleave", () => zoom.classList.remove("over-image"));
+      }
       element = img;
     } else if (href) {
       element = outbound("", href, parent);
@@ -428,25 +442,22 @@ function renderWebsite(data: GuestView) {
     for (const [key, value] of Object.entries(node.style)) {
       if (safeStyle.test(key)) element.style.setProperty(key, value);
     }
+    const box = node.box;
+    if (box) {
+      const style = element.style;
+      style.boxSizing = "border-box";
+      style.width = `${box.width}px`;
+      style.height = `${box.height}px`;
+      style.flexShrink = "0";
+      boxes.set(element, box);
+    }
     for (const child of node.children) {
       if (typeof child === "string") element.append(child);
       else build(child, element);
     }
   }
 
-  const page = document.createElement("div");
   build(data.website.root, page);
-  for (const [img, image] of photos) {
-    const target = img.closest("a") ?? img;
-    const frame = document.createElement("span");
-    frame.className = "media";
-    target.replaceWith(frame);
-    frame.append(target);
-    const zoom = add("button", "⤢", frame);
-    zoom.type = "button";
-    zoom.setAttribute("aria-label", `Enlarge ${image.alt || "image"}`);
-    zoom.addEventListener("click", () => openImage(image, image.alt || data.title, zoom));
-  }
   shadow.append(page);
   website.style.backgroundColor = data.website.background;
 
@@ -462,6 +473,25 @@ function renderWebsite(data: GuestView) {
   readerButton.addEventListener("click", () => selectWebsite(false));
   modes.hidden = false;
   selectWebsite(true);
+
+  // Measure once before writing offsets. Keep text in flow, even after removing a form or prompt.
+  const origin = page.getBoundingClientRect();
+  const shifts = new Map<HTMLElement, { x: number; y: number }>();
+  for (const [element, box] of boxes) {
+    const rect = element.getBoundingClientRect();
+    shifts.set(element, { x: box.left - rect.left + origin.left, y: box.top - rect.top + origin.top });
+  }
+  for (const [element, shift] of shifts) {
+    let parent = element.parentElement;
+    while (parent && !shifts.has(parent)) parent = parent.parentElement;
+    const inherited = parent && shifts.get(parent);
+    const x = shift.x - (inherited?.x ?? 0);
+    const y = shift.y - (inherited?.y ?? 0);
+    if (Math.abs(x) < 0.01 && Math.abs(y) < 0.01) continue;
+    element.style.position = "relative";
+    element.style.left = `${x}px`;
+    element.style.top = `${y}px`;
+  }
 }
 
 async function start() {

@@ -65,7 +65,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
-  padding: 0.6rem var(--gutter);
+  padding: 8px var(--gutter);
 }
 
 .wordmark {
@@ -112,8 +112,9 @@ body {
   border-radius: 6px;
   background: transparent;
   color: var(--muted);
-  font: 600 0.86rem/1.25 system-ui, sans-serif;
+  font: 600 0.86rem/16px system-ui, sans-serif;
   padding: 0.5rem 0.85rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -133,11 +134,9 @@ body {
 }
 
 @media (max-width: 620px) {
-  .masthead-inner { flex-wrap: wrap; gap: 0.5rem; }
-  .masthead-source { margin-inline-end: 0; max-width: 45%; }
-  #copy-label { display: none; }
-  #modes { flex-basis: 100%; }
-  #modes button { flex: 1; min-height: 44px; }
+  .masthead-inner { gap: 0.5rem; }
+  .masthead-inner:has(#modes:not([hidden])) .wordmark span, #copy-label { display: none; }
+  #modes button { padding-inline: 0.6rem; min-height: 44px; }
 }
 
 .sheet {

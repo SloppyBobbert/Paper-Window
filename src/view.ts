@@ -12,6 +12,7 @@ export type BoardCard = { linkLabel?: string; caption?: string } & (
 
 export type WebsiteElement = {
   tag: string;
+  box?: { left: number; top: number; width: number; height: number };
   style: Record<string, string>;
   children: (WebsiteElement | string)[];
   href?: string;
@@ -20,6 +21,8 @@ export type WebsiteElement = {
 
 export type Website = {
   root: WebsiteElement;
+  width: number;
+  height: number;
   background: string;
 };
 
